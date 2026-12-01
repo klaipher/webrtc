@@ -26,7 +26,7 @@ class RtcEventLogFactoryInterface {
  public:
   virtual ~RtcEventLogFactoryInterface() = default;
 
-  virtual std::unique_ptr<RtcEventLog> absl_nonnull Create(
+  virtual absl_nonnull std::unique_ptr<RtcEventLog> Create(
       const Environment& env) const = 0;
 };
 

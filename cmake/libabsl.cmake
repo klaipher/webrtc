@@ -1,12 +1,13 @@
-# Nanogram: abseil is the official LTS 20260817.0 (third_party/abseil-cpp, one pin for iOS, macOS and
-# Android) and is built with its own CMake project. tg_owt's hand-maintained list of absl .cc files
-# (written for 20240116) does not match the 20260817 layout. The target list below is the one the
-# Android app builds against the same release (TMessagesProj/jni/CMakeLists.txt, webrtc_absl).
+# Nanogram: abseil is the official abseil-cpp commit d9b93ccc (2026-11-03, the revision Chromium vendors for
+# WebRTC M159 and Telegram-iOS 13.5 ships; third_party/abseil-cpp, one pin for iOS, macOS and Android) and is
+# built with its own CMake project. tg_owt's hand-maintained list of absl .cc files (written for 20240116)
+# does not match this layout. The target list below is the one the Android app builds
+# (TMessagesProj/jni/CMakeLists.txt, webrtc_absl).
 #
 # If an Apple Clang build rejects ABSL_ATTRIBUTE_LIFETIME_BOUND, run
 #   nanogram/apply_abseil_workaround.sh third_party/abseil-cpp <build>/abseil-patched
 # and configure with -DTG_OWT_ABSEIL_DIR=<build>/abseil-patched (see NANOGRAM-CHANGES.md).
-set(TG_OWT_ABSEIL_DIR "${third_party_loc}/abseil-cpp" CACHE PATH "Path to the abseil 20260817.0 checkout.")
+set(TG_OWT_ABSEIL_DIR "${third_party_loc}/abseil-cpp" CACHE PATH "Path to the abseil-cpp checkout (third_party/abseil-cpp).")
 
 set(ABSL_PROPAGATE_CXX_STD ON CACHE BOOL "" FORCE)
 set(ABSL_BUILD_TESTING OFF CACHE BOOL "" FORCE)

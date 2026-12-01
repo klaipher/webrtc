@@ -32,11 +32,15 @@ libyuv, system libraries) are printed to stderr by the script and are not listed
 
 ## Per-platform build settings (what is not in the file lists)
 
-- **Defines.** `WEBRTC_USE_H264` and `WEBRTC_USE_H264_DECODER` (the FFmpeg decoder gate) on every platform that
-  links FFmpeg. Android adds `WEBRTC_ANDROID WEBRTC_LINUX WEBRTC_POSIX`, and
+- **Stale for M159.** The lists in `build-files/` and the CMake source lists were generated for M123. Since the
+  M159 merge (sync-13.5) they must be regenerated from the M159 app build files before the Mac or Android pin
+  moves; `WEBRTC_INCLUDE_INTERNAL_AUDIO_DEVICE` is needed wherever `audio_device_impl.cc` is compiled (Mac, Android).
+- **Defines.** `WEBRTC_USE_H264` on every platform that links FFmpeg (M159 has no `WEBRTC_USE_H264_DECODER` gate;
+  the FFmpeg decoder is built whenever `WEBRTC_USE_H264` is). Android adds `WEBRTC_ANDROID WEBRTC_LINUX WEBRTC_POSIX`, and
   drops `WEBRTC_HAVE_USRSCTP`, `__Userspace__`, `SCTP_*` (usrsctp is not part of any build any more).
-- **Include roots.** The repository root, plus: `third_party/abseil-cpp` (abseil LTS 20260817.0),
-  `third_party/libsrtp/include`, `third_party/libsrtp/crypto/include`, `third_party/libsrtp_config` (the one
+- **Include roots.** The repository root, plus: `third_party/abseil-cpp` (abseil-cpp d9b93ccc, the M159 pin),
+  `third_party/sframe`, `third_party/sframe/src/include` (cisco/sframe 6a37f061 includes `<namespace.h>` and
+  `<sframe/...>`; build it with `-DBORINGSSL` against BoringSSL), `third_party/libsrtp/include`, `third_party/libsrtp/crypto/include`, `third_party/libsrtp_config` (the one
   `config.h`, needs `-DHAVE_CONFIG_H`), `third_party/crc32c/src/include`, (there is no libevent: Android uses the stdlib task queue, `task_queue_stdlib.cc`). Android also needs `nanogram/android-generated` as an include root (the generated headers include `third_party/jni_zero/jni_export.h`, which resolves from the repository root).
 - **Prefixes the sources use.** `third_party/ffmpeg/<libav*>/...`, `third_party/openh264/src/codec/api/wels/...`,
   `third_party/opus/src/include/...`, `third_party/libyuv/include/libyuv/...`. macOS builds symlinks for them in the

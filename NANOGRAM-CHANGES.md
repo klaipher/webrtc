@@ -1,63 +1,81 @@
-# How this WebRTC tree differs from M123
+# How this WebRTC tree differs from Telegram's M159
 
-Upstream: https://github.com/ali-fareed/webrtc (branch `M123`, the tree Telegram-iOS builds). Ours: branch
-`nanogram` (the old name `nanogram-security-fixes` stays as an alias until every consumer pin has moved), based on
-upstream 590a8b2 (6513c71 + the CVE-2026-9119 NetEq fix), checked 2026-11-07. It is the one WebRTC source for
-Nanogram iOS, macOS and Android. History: [CHANGELOG.md](CHANGELOG.md). Build files per platform:
-[nanogram/BUILD-FILES.md](nanogram/BUILD-FILES.md).
+Upstream: https://github.com/ali-fareed/webrtc, branch `telegram-m159`, the tree Telegram-iOS 13.5 builds
+(f52456fd65: WebRTC main a9a462f42 of 2026-11-09 plus Telegram's nine `TGCALLS PATCH`/`TGCALLS SEAM` commits). Ours:
+branch `nanogram` (the old name `nanogram-security-fixes` stays as an alias until every consumer pin has moved). Until
+13.2 the base was the `M123` branch (590a8b2); the 13.5 sync (branch `sync-13.5`) merges f52456fd65 into it as a merge,
+not a rebase, with 590a8b2 as the merge base, so Telegram's own decisions on its old M123 patches win and only the
+differences below are ours. It is the one WebRTC source for Nanogram iOS, macOS and Android. History:
+[CHANGELOG.md](CHANGELOG.md). Build files per platform: [nanogram/BUILD-FILES.md](nanogram/BUILD-FILES.md).
 Format: docs/fork-records.md in klaipher/nanogram.
 
-### Security and crash fixes ported from desktop-app/tg_owt
-- What: 12 fixes that desktop-app/tg_owt carries (2026-10): zero-length GOOG_MISC_INFO, DTLS/SCTP in unsupported media,
-  use-after-free on GOOG_DELTA_ACK, VP8 temporal layer bounds, clearing channels before removing stopped transceivers,
-  SCTP acknowledgments beyond sent data, remote simulcast layer limit, UniqueTimestampCounter overflow, FEC mask
-  sequence wrap, NetEq crossfade clamp (since 590a8b2 upstream carries the same code, byte-identical `normal.cc`/`normal.h`; this one is no longer a difference), desktop capture bounds during resolution changes, OpenH264 messages to the WebRTC log.
-- Why: remote crash and memory-safety findings; keeps iOS equal to the Mac's tg_owt.
-- Where: `pc/`, `net/dcsctp/tx/`, `modules/audio_coding/neteq/`, `modules/rtp_rtcp/source/`, `modules/video_coding/`,
-  `video/`, `modules/desktop_capture/`; each fix carries a unit test where WebRTC has a test target for it.
-- Upstream: yes (they are upstream tg_owt fixes).
-- Sync: after an upstream move, `git diff <upstream>:modules/audio_coding/neteq/normal.cc <ours>:...` must stay empty. The allow-listed difference list in `docs/mac-core-paths.txt` of klaipher/nanogram names the 7 seam files
-  that legitimately differ from tg_owt; `tools/dev/parity` checks the rest.
-
-### tgcalls seam
-- What: `RTCConfiguration::disable_payload_type_demuxing` and its plumbing (6513c71).
-- Where: `api/peer_connection_interface.*`, `pc/peer_connection*`, `pc/sdp_offer_answer.cc`, `pc/webrtc_sdp.cc`.
-- Upstream: no (needed by tgcalls). Sync: re-apply when moving to a newer WebRTC branch.
+### Dependencies: official pins as submodules
+- What: `.gitmodules` pins each official library once (shallow): abseil-cpp d9b93ccc (2026-11-03, the revision
+  Chromium vendors for WebRTC M159 and Telegram-iOS 13.5 ships), cisco/libsrtp v2.8.2 (448c27f9), google/crc32c
+  21fc8ef3, cisco/sframe 6a37f061 (the revision M159's `DEPS` pins; no release contains it). Glue carried here:
+  `third_party/libsrtp_config/config.h` (GCM, OPENSSL, CPU_CISC, version 2.8.2) and `third_party/sframe/namespace.h`
+  (Chromium's, names the namespace `sframe`; blob-identical to the one Telegram-iOS vendors). Snapshots under
+  `third_party/`: pffft, rnnoise (the Chromium VAD weights), jni_zero. usrsctp and libevent are gone.
+- Why: a fix in shared native code has to land once and reach every app; the apps build these instead of their own
+  vendored copies.
+- Differences from Telegram-iOS 13.5's vendored copies: abseil is the pristine d9b93ccc, without Chromium's patches
+  (those drop `[[deprecated]]`, set `ABSL_OPTION_HARDENED 1` and `ABSL_OPTION_USE_STD_SOURCE_LOCATION 0`, and redefine
+  `ABSL_ATTRIBUTE_NORETURN`/`ABSL_MUST_USE_RESULT`, which nothing here or in tgcalls uses); every consumer compiles
+  WebRTC with `-w`, so only the hardening option changes behaviour (Telegram's build aborts on absl container bounds
+  errors, ours does not). libsrtp is v2.8.2 where Telegram ships v2.8.0: 2.8.2 adds the RTP unprotect length check
+  (3adaf11: a short AES-GCM packet with MKI wrapped the length and the decrypt read past the buffer) and the cryptex
+  API fixes of 2.8.1. crc32c stays at 21fc8ef3 as in Telegram-iOS 13.5 (M159's `DEPS` names 2bbb3be4; no app ships it).
+- Upstream: n/a. Sync: compare each pin with what the Telegram-iOS release vendors under `third-party/webrtc/` and
+  with M159's `DEPS`; the Apple Clang lifetimebound fallback (`patches/abseil-20260817-disable-lifetimebound.patch`,
+  `nanogram/apply_abseil_workaround.sh`) applies unchanged to d9b93ccc and is off by default.
 
 ### One source for iOS, macOS and Android (2026-11)
-- What: this tree now carries what the three apps used to keep apart.
-  - macOS (from klaipher/tg_owt `nanogram-mac`): audio device (device UID, no key-state polling, no pan-right mixdown,
-    1 ms timer clamp), Metal renderer on the main display's GPU (`TARGET_OS_OSX`), OpenSSL 1.1+/3 certificate
-    accessors, libc++ include fixes, ICE controller comparator fix, empty-rect check in the desktop differ, and the
-    CMake build at the root (`CMakeLists.txt`, `cmake/`).
+- What: this tree carries what the three apps used to keep apart.
+  - macOS (from klaipher/tg_owt `nanogram-mac`): audio device (device UID into the `guid` argument, no key-state
+    polling via `AudioDeviceMacOptions`, no MacBook-Pro pan-right mixdown), Metal renderer on the main display's GPU
+    (`TARGET_OS_OSX`), the BasicIceController comparator fix, the empty-rect check in the desktop differ, the
+    non-DCHECK `ExpectationToString`, `loss_based_bwe_v2.h`'s `Config()` and two includes, and the CMake build at the
+    root (`CMakeLists.txt`, `cmake/`). The OpenSSL accessor change, the timer clamp in `audio_device_buffer.cc` and
+    the other include fixes are no longer differences: M159 has its own.
   - Android: the legacy Java/OpenSL ES/AAudio audio device (`modules/audio_device/android`, wired into
-    `audio_device_impl.cc`), iSAC, JVM thread tracking, H.265 parser bounds checks, the `org.webrtc` Java the app
-    modifies, and the generated JNI headers (`nanogram/android-generated`).
-  - Dependencies: abseil LTS 20260817.0, libsrtp v2.5.0 and crc32c 21fc8ef3 as submodules; pffft, rnnoise (the
-    Chromium VAD weights) and jni_zero as snapshots under `third_party/`. usrsctp and libevent are gone.
-  - `absl::Nonnull<T>`/`absl::Nullable<T>` became `T absl_nonnull`/`T absl_nullable` (91 uses, 24 files); the debug
-    log counters were removed.
+    `audio_device_impl.cc`; `kAndroidScreenAudio`/`kAndroidMergedScreenAudio` now extend `AudioLayer` in
+    `api/audio/audio_device.h`, where M159 moved the interface), iSAC (`modules/audio_coding/codecs/isac`, which
+    M159 no longer has), JVM thread tracking, the `org.webrtc` Java the app modifies (28 files held at the Telegram
+    Android versions, whole files, not mixed with M159's), 9 Android-only Java files and the generated JNI headers
+    (`nanogram/android-generated`).
 - Why: a fix in shared native code has to land once and reach every app.
 - Where: see the commits since 779c4aa7 on `nanogram`.
 - Upstream: no.
-- Sync: after an upstream move, re-run `nanogram/gen_build_lists.py` for each platform and compare the lists.
-- Behaviour jumps to test: libsrtp 2.2.0 -> 2.5.0 on iOS and Android (SRTP interop), abseil on all three, Apple Clang vs
-  `ABSL_ATTRIBUTE_LIFETIME_BOUND` (fallback patch in `patches/`).
-  Behaviour jumps for the Mac (moving off tg_owt `nanogram-mac`), to put in the call matrix: reflector candidates on ports
-  under 1024 are exempt from the port filter; the five TGCALLS seams are now in the tree; `WEBRTC_USE_H264_DECODER`
-  (the FFmpeg H.264 decoder gate) is defined on the Mac, so test H.264 decode there; the FFmpeg 7+ pts fix; the
-  debug-log hunks are gone. (The libsrtp GCM gate is not a jump: 2.2.0 loads GCM under `OPENSSL`, 2.5.0 under `GCM`, which the config defines.)
+- Sync: the build-file lists (`nanogram/build-files`, `CMakeLists.txt`, `cmake/*.cmake`) are M123 lists. Before the Mac
+  or Android pin moves to the M159 tree they must be regenerated from the M159 app build files (`gen_build_lists.py`);
+  the Mac and Android builds also need `WEBRTC_INCLUDE_INTERNAL_AUDIO_DEVICE` for `audio_device_impl.cc`. The Android
+  Java and JNI headers are Telegram-Android's M1xx-era files: an M159 Android port (regenerated JNI, the legacy ADM and
+  iSAC against M159's `AudioDeviceGeneric`/`AudioDecoder`) is open.
+- Behaviour jumps to test: WebRTC M123 -> M159 on every platform (call matrix: 1:1 and group calls, SRTP incl. GCM,
+  H.264/H.265/VP8/VP9/AV1, data channels, reflector candidates, iOS/Mac audio devices); libsrtp 2.5.0 -> 2.8.2; abseil
+  20260817.0 -> d9b93ccc; Apple Clang vs `ABSL_ATTRIBUTE_LIFETIME_BOUND`.
 - Not carried, on purpose: Windows/Linux/FreeBSD desktop-app edits, the system-libsrtp option, Telegram's `FileLog`
-  debug counters, Android's commented-out AVX2 dispatch (use `-mavx2 -mfma`).
+  debug counters, Android's commented-out AVX2 dispatch (use `-mavx2 -mfma`), the debug-log hunks (M159 has none),
+  the `absl::Nonnull` -> `absl_nonnull` rewrite (M159 uses `absl_nonnull` itself), Android's H.265 parser bounds
+  checks (M159 replaced Telegram's H.265 parser with WebRTC's, which range-checks the same fields).
+
+### OpenH264 encoder messages to the WebRTC log
+- What: `H264EncoderImpl` sets `ENCODER_OPTION_TRACE_CALLBACK`, so OpenH264's messages go to `RTC_LOG` (errors as
+  `LS_ERROR`, the rest as `LS_VERBOSE`) instead of stderr.
+- Where: `modules/video_coding/codecs/h264/h264_encoder_impl.cc`.
+- Why: from desktop-app/tg_owt (2026-11-04 port); the other eleven fixes of that port are in M159 (byte-identical code
+  or WebRTC's own version with its own tests), so they are no longer differences.
+- Upstream: tg_owt only.
 
 ### CMake libyuv list follows the single libyuv
 - What: `cmake/libyuv.cmake` no longer names `include/libyuv/macros_msa.h` and `source/{compare,rotate,row,scale}_msa.cc`, and the remove_target_sources block for them is gone.
 - Why: libyuv 947f5326 (klaipher/libyuv, used through TG_OWT_LIBYUV_DIR by the Mac build) has no MSA files; `remove_target_sources` only marks them header-only, CMake still needs them to exist, so configure failed.
 
 ### EglThread.java removed
-- What: `sdk/android/api/org/webrtc/EglThread.java` is deleted (also from `sdk/android/BUILD.gn`).
-- Why: it imports `EglBase.EglConnection`, which the Telegram-modified `EglBase.java` (folded in with the Android Java, 8cf9fad) does not have, so Gradle compiling the srcDirs failed. The Android app never carried the class. The srcDirs class set is now exactly the 173 files of the old `org/webrtc` set (checked in both directions).
-- Where: `sdk/android/api/org/webrtc/`.
+- What: `sdk/android/api/org/webrtc/EglThread.java` is deleted (also from `sdk/android/BUILD.gn`). M159 changed it;
+  the deletion wins.
+- Why: it imports `EglBase.EglConnection`, which the Telegram-modified `EglBase.java` (folded in with the Android Java, 8cf9fad) does not have, so Gradle compiling the srcDirs failed. The Android app never carried the class.
+- Where: `sdk/android/api/org/webrtc/`. Only `sdk/android/instrumentationtests/.../EglRendererTest.java` (not built by the app) still names it.
 - Upstream: no. Sync: if `EglBase.java` ever gets `EglConnection` back, the class can return.
 
 ### abseil archives merged into libtg_owt.a (Apple)
@@ -73,8 +91,14 @@ Format: docs/fork-records.md in klaipher/nanogram.
 - Upstream: no. Sync: re-run `gen_build_lists.py` as described in BUILD-FILES.md.
 
 ### Opus decoder complexity from WebRTC-Audio-OpusGeneratePlc
-- What: with `WebRTC-Audio-OpusGeneratePlc/Enabled,complexity:N/`, `AudioDecoderOpusImpl` sets the Opus decoder complexity to N (new `WebRtcOpus_DecoderSetComplexity`). At N >= 5 libopus conceals lost packets with its deep PLC (when built with it, as nanogram-deps' libopus is). Without the parameter, or with 0, nothing changes.
+- What: with `WebRTC-Audio-OpusGeneratePlc/Enabled,complexity:N/`, `AudioDecoderOpusImpl` sets the Opus decoder
+  complexity to N (`WebRtcOpus_DecoderSetComplexity`), read from the decoder's `FieldTrialsView` (M159 has no global
+  field trials). At N >= 5 libopus conceals lost packets with its deep PLC when it has the neural weights (built in,
+  as nanogram-deps' libopus has them, or given as `dnn_weights`). Without the parameter, or with 0, nothing changes.
+  It runs after Telegram's DRED setup (`WebRtcOpus_DecoderEnableDred` sets 5): with DRED on, an N below 5 is ignored.
 - Where: `modules/audio_coding/codecs/opus/audio_decoder_opus.cc`, `opus_interface.{h,cc}`.
-- Why: tgcalls turns it on for 1:1 calls (`AudioLossPolicy.h`): at 15% loss PESQ 2.34 -> 2.97 on 14.0.0 in the CLI testbench, host CPU within noise. Stock M123 has no way to raise the decoder complexity, so GeneratePlc alone gives libopus's classic PLC.
-- Upstream: no. Telegram's M159 fork passes the neural weights in an `AudioDecoderOpus::Config::dnn_weights` (TGCALLS PATCH: Opus DRED). Sync: on a move to M159 use their config and keep complexity 5 for the concealment.
-
+- Why: tgcalls turns it on for 1:1 calls (`AudioLossPolicy.h`): at 15% loss PESQ 2.34 -> 2.97 on 14.0.0 in the CLI
+  testbench, host CPU within noise. Telegram's M159 patch raises the complexity only together with DRED (group calls
+  with weights), so 1:1 calls would otherwise get libopus's classic PLC.
+- Upstream: no. Sync: keep it after the DRED block; drop it if Telegram's decoder ever raises the complexity for
+  GeneratePlc on its own.

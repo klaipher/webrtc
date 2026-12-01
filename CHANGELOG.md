@@ -1,11 +1,21 @@
 # webrtc (Nanogram fork) changelog
 
-Branch `nanogram` (alias `nanogram-security-fixes`), the WebRTC tree built by Nanogram for iOS, macOS and Android. Base: `M123` (ali-fareed/webrtc).
+Branch `nanogram` (alias `nanogram-security-fixes`), the WebRTC tree built by Nanogram for iOS, macOS and Android. Base: `telegram-m159` (ali-fareed/webrtc, Telegram-iOS 13.5) since the 13.5 sync; `M123` before.
 
 Newest first. Fork-only commits, grouped by day; entries for new work go on top under `## Unreleased`, then are
 moved under their date when the app repositories pin them.
 
 ## Unreleased
+
+- Merge Telegram's webrtc `telegram-m159` f52456fd65 (Telegram-iOS 13.5: WebRTC main a9a462f42 of 2026-11-09 plus Telegram's nine TGCALLS PATCH/SEAM commits, Opus DRED among them) into the fork on branch `sync-13.5`. Merged with 590a8b2 (the old M123 pin) as the merge base (`git merge-recursive 590a8b2 -- HEAD f52456fd65`), so Telegram's re-done or dropped M123 patches follow Telegram and only our 590a8b2..6107c2d delta is carried over. 62 conflicts, resolved file by file:
+  - Taken from M159 (our change is upstream there or superseded): the `absl_nonnull` rewrite (23 files), eleven of the twelve tg_owt fixes (byte-identical or WebRTC's own version and tests; our duplicate tests that use removed APIs such as `FieldTrialBasedConfig` dropped), the debug-log drops, the include-hygiene and OpenSSL-accessor edits, the timer clamp in `audio_device_buffer.cc`, Android's H.265 parser bounds checks (WebRTC's H.265 parser replaced Telegram's), `pc/webrtc_sdp.cc` (moved to `api/`, fix included).
+  - Kept and adapted: Opus decoder complexity (after Telegram's DRED setup, never below DRED's 5, read from the decoder's `FieldTrialsView` because M159 has no global field trials); macOS audio device (`std::span` instead of `rtc::ArrayView`, the new ring buffer); OpenH264 trace callback; Android legacy ADM wiring and the two screen-audio `AudioLayer` values (now in `api/audio/audio_device.h`); JVM thread tracking and the voiceengine class list; Metal renderer, ICE comparator, desktop differ, sequence checker, BWE `Config()`.
+  - Android Java: the 28 Telegram-modified `org.webrtc` files are held whole at our versions (a hunk mix with M159's rewritten Egl/Network classes would not compile); `EglThread.java` stays deleted.
+  - Checked with `clang++ -fsyntax-only -std=c++20` (macOS host, abseil d9b93ccc, libopus 1.6.1, OpenH264 and libyuv headers): `audio_decoder_opus.cc`, `opus_interface.cc`, `h264_encoder_impl.cc`, `audio_device_impl.cc` (with `WEBRTC_INCLUDE_INTERNAL_AUDIO_DEVICE`), `audio_device_mac.cc`, `RTCMTLRenderer.mm`, `sequence_checker_internal.cc`, `desktop_capturer_differ_wrapper.cc`, `basic_ice_controller.cc`, `net_test_helpers.cc`, `loss_based_bwe_v2.cc`: no errors. No build ran.
+- Dependencies follow Telegram-iOS 13.5: abseil-cpp gitlink 2065f4de (LTS 20260817.0) -> d9b93ccc (Chromium's M159 roll, pristine; the lifetimebound fallback patch still applies); libsrtp a566a9cf (v2.5.0) -> 448c27f9 (v2.8.2; Telegram ships v2.8.0, 2.8.2 adds the RTP unprotect length check 3adaf11), `libsrtp_config/config.h` version strings 2.8.2; new `third_party/sframe/src` gitlink cisco/sframe 6a37f061 (M159's DEPS pin; the 13 files Telegram vendors are blob-identical to it) and `third_party/sframe/namespace.h` (Chromium's glue, blob 62ade099). crc32c stays 21fc8ef3 (Telegram did not move it).
+- Records: NANOGRAM-CHANGES.md rewritten for the M159 base (sections for the dependency pins and the OpenH264 log; the tg_owt-fixes and tgcalls-seam sections are gone because M159 carries them); `nanogram/BUILD-FILES.md` marks the build-file lists and CMake source lists as M123 lists to regenerate before the Mac or Android pin moves; `cmake/libabsl.cmake` and `apply_abseil_workaround.sh` comments name the new abseil.
+
+## 2026-12-01 (pinned by Nanogram iOS 13.2)
 
 - Opus decoder complexity from `WebRTC-Audio-OpusGeneratePlc/Enabled,complexity:N/` (`AudioDecoderOpusImpl`, new `WebRtcOpus_DecoderSetComplexity`), so the concealment NetEq asks for can be libopus's deep PLC (N >= 5). tgcalls sets complexity 5 for 1:1 calls (owner-approved 2026-12-01). Absent or 0: unchanged.
 - jni_zero/scoped_java_ref.h includes <iterator> (std::input_iterator_tag did not compile on its own with the NDK 30 libc++; found by the syntax-only check of the carried third_party files).

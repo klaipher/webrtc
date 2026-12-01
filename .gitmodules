@@ -12,3 +12,7 @@
 	path = third_party/crc32c/src
 	url = https://github.com/google/crc32c.git
 	shallow = true
+[submodule "third_party/sframe/src"]
+	path = third_party/sframe/src
+	url = https://github.com/cisco/sframe.git
+	shallow = true

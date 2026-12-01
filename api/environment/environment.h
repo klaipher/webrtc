@@ -22,20 +22,15 @@
 #include <utility>
 
 #include "absl/base/nullability.h"
+#include "api/field_trials_view.h"
 #include "api/ref_counted_base.h"
+#include "api/rtc_event_log/rtc_event_log.h"
 #include "api/scoped_refptr.h"
+#include "api/task_queue/task_queue_factory.h"
 #include "rtc_base/system/rtc_export.h"
+#include "system_wrappers/include/clock.h"
 
 namespace webrtc {
-
-// These classes are forward declared to keep Environment dependencies
-// lightweight. Users who need any of the types below should include their
-// header explicitely.
-class Clock;
-class TaskQueueFactory;
-class FieldTrialsView;
-class RtcEventLog;
-
 // Contains references to WebRTC utilities. Object of this class should be
 // passed as a construction parameter and saved by value in each class that
 // needs it. Most classes shouldn't create a new instance of the `Environment`,
@@ -98,7 +93,7 @@ class RTC_EXPORT Environment final {
 
  private:
   friend class EnvironmentFactory;
-  Environment(scoped_refptr<const rtc::RefCountedBase> storage,
+  Environment(scoped_refptr<const RefCountedBase> storage,
               const FieldTrialsView* absl_nonnull field_trials,
               Clock* absl_nonnull clock,
               TaskQueueFactory* absl_nonnull task_queue_factory,
@@ -115,7 +110,7 @@ class RTC_EXPORT Environment final {
   // be copyable. It is up to the `EnvironmentFactory` to provide an object that
   // ensures references to utilties below are valid while object in the
   // `storage_` is alive.
-  scoped_refptr<const rtc::RefCountedBase> storage_;
+  scoped_refptr<const RefCountedBase> storage_;
 
   const FieldTrialsView* absl_nonnull field_trials_;
   Clock* absl_nonnull clock_;

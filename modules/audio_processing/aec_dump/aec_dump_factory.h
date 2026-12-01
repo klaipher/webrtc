@@ -11,6 +11,8 @@
 #ifndef MODULES_AUDIO_PROCESSING_AEC_DUMP_AEC_DUMP_FACTORY_H_
 #define MODULES_AUDIO_PROCESSING_AEC_DUMP_AEC_DUMP_FACTORY_H_
 
+#include <cstdint>
+#include <cstdio>
 #include <memory>
 
 #include "absl/base/nullability.h"
@@ -29,15 +31,15 @@ class RTC_EXPORT AecDumpFactory {
   // The AecDump takes responsibility for `handle` and closes it in the
   // destructor. A non-null return value indicates that the file has been
   // sucessfully opened.
-  static std::unique_ptr<AecDump> absl_nullable Create(
+  static absl_nullable std::unique_ptr<AecDump> Create(
       FileWrapper file,
       int64_t max_log_size_bytes,
       TaskQueueBase* absl_nonnull worker_queue);
-  static std::unique_ptr<AecDump> absl_nullable Create(
+  static absl_nullable std::unique_ptr<AecDump> Create(
       absl::string_view file_name,
       int64_t max_log_size_bytes,
       TaskQueueBase* absl_nonnull worker_queue);
-  static std::unique_ptr<AecDump> absl_nullable Create(
+  static absl_nullable std::unique_ptr<AecDump> Create(
       FILE* absl_nonnull handle,
       int64_t max_log_size_bytes,
       TaskQueueBase* absl_nonnull worker_queue);

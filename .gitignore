@@ -25,6 +25,7 @@
 *_proto.xml
 *_proto_cpp.xml
 *~
+\#*#
 .*.sw?
 .cache
 .cipd
@@ -33,11 +34,13 @@
 .cproject
 .gdb_history
 .gdbinit
+.gemini
 .landmines
 .metadata
 .project
 .pydevproject
 .settings
+.siso_failed_targets
 .sw?
 /Makefile
 /buildtools
@@ -68,6 +71,7 @@
 /xcodebuild
 /.vscode
 !webrtc/*
+rust-project.json
 
 # Nanogram: this tree is no longer a gclient checkout. /base, /build, /third_party and /tools
 # hold tracked files (include shims, third_party sources, pinned submodules), so they are not ignored.

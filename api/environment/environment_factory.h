@@ -16,19 +16,15 @@
 
 #include "absl/base/nullability.h"
 #include "api/environment/environment.h"
+#include "api/field_trials_view.h"
 #include "api/ref_counted_base.h"
+#include "api/rtc_event_log/rtc_event_log.h"
 #include "api/scoped_refptr.h"
+#include "api/task_queue/task_queue_factory.h"
 #include "rtc_base/system/rtc_export.h"
+#include "system_wrappers/include/clock.h"
 
 namespace webrtc {
-
-// These classes are forward declared to reduce amount of headers exposed
-// through api header.
-class Clock;
-class TaskQueueFactory;
-class FieldTrialsView;
-class RtcEventLog;
-
 // Constructs `Environment`.
 // Individual utilities are provided using one of the `Set` functions.
 // `Set` functions do nothing when nullptr value is passed.
@@ -54,10 +50,10 @@ class RTC_EXPORT EnvironmentFactory final {
 
   ~EnvironmentFactory() = default;
 
-  void Set(std::unique_ptr<const FieldTrialsView> absl_nullable utility);
-  void Set(std::unique_ptr<Clock> absl_nullable utility);
-  void Set(std::unique_ptr<TaskQueueFactory> absl_nullable utility);
-  void Set(std::unique_ptr<RtcEventLog> absl_nullable utility);
+  void Set(absl_nullable std::unique_ptr<const FieldTrialsView> utility);
+  void Set(absl_nullable std::unique_ptr<Clock> utility);
+  void Set(absl_nullable std::unique_ptr<TaskQueueFactory> utility);
+  void Set(absl_nullable std::unique_ptr<RtcEventLog> utility);
 
   void Set(const FieldTrialsView* absl_nullable utility);
   void Set(Clock* absl_nullable utility);
@@ -69,7 +65,7 @@ class RTC_EXPORT EnvironmentFactory final {
  private:
   Environment CreateWithDefaults() &&;
 
-  scoped_refptr<const rtc::RefCountedBase> leaf_;
+  scoped_refptr<const RefCountedBase> leaf_;
 
   const FieldTrialsView* absl_nullable field_trials_ = nullptr;
   Clock* absl_nullable clock_ = nullptr;
@@ -123,7 +119,7 @@ inline void EnvironmentFactory::Set(RtcEventLog* absl_nullable utility) {
 
 namespace webrtc_create_environment_internal {
 
-inline void Set(EnvironmentFactory& factory) {}
+inline void Set(EnvironmentFactory& /* factory */) {}
 
 template <typename FirstUtility, typename... Utilities>
 void Set(EnvironmentFactory& factory,
