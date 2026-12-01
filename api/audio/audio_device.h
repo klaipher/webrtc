@@ -35,10 +35,6 @@ class AudioDeviceModule : public RefCountInterface {
     kAndroidAAudioAudio,
     kAndroidJavaInputAndAAudioOutputAudio,
     kDummyAudio,
-    // NANOGRAM PATCH: the Android app's screen-audio layers (legacy Android ADM,
-    // modules/audio_device/android).
-    kAndroidScreenAudio,
-    kAndroidMergedScreenAudio,
   };
 
   enum WindowsDeviceType {

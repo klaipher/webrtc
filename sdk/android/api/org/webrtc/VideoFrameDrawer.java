@@ -30,28 +30,22 @@ public class VideoFrameDrawer {
    * transformationMatrix)
    */
   public static void drawTexture(RendererCommon.GlDrawer drawer, VideoFrame.TextureBuffer buffer,
-      Matrix renderMatrix, int rotatedWidth, int rotatedHeight, int frameWidth, int frameHeight, int viewportX, int viewportY,
-      int viewportWidth, int viewportHeight, boolean blur) {
+      Matrix renderMatrix, int frameWidth, int frameHeight, int viewportX, int viewportY,
+      int viewportWidth, int viewportHeight) {
     Matrix finalMatrix = new Matrix(buffer.getTransformMatrix());
     finalMatrix.preConcat(renderMatrix);
     float[] finalGlMatrix = RendererCommon.convertMatrixFromAndroidGraphicsMatrix(finalMatrix);
     switch (buffer.getType()) {
       case OES:
-        drawer.drawOes(buffer.getTextureId(), buffer.getWidth(), buffer.getHeight(), rotatedWidth, rotatedHeight, finalGlMatrix, frameWidth, frameHeight, viewportX,
-            viewportY, viewportWidth, viewportHeight, blur);
+        drawer.drawOes(buffer.getTextureId(), finalGlMatrix, frameWidth, frameHeight, viewportX,
+            viewportY, viewportWidth, viewportHeight);
         break;
       case RGB:
-        drawer.drawRgb(buffer.getTextureId(), buffer.getWidth(), buffer.getHeight(), rotatedWidth, rotatedHeight, finalGlMatrix, frameWidth, frameHeight, viewportX,
-            viewportY, viewportWidth, viewportHeight, blur);
+        drawer.drawRgb(buffer.getTextureId(), finalGlMatrix, frameWidth, frameHeight, viewportX,
+            viewportY, viewportWidth, viewportHeight);
         break;
       default:
         throw new RuntimeException("Unknown texture type.");
-    }
-  }
-
-  public void getRenderBufferBitmap(RendererCommon.GlDrawer drawer, int rotation, GlGenericDrawer.TextureCallback callback) {
-    if (drawer instanceof GlGenericDrawer) {
-      ((GlGenericDrawer) drawer).getRenderBufferBitmap(rotation, callback);
     }
   }
 
@@ -147,7 +141,6 @@ public class VideoFrameDrawer {
   final static float[] srcPoints =
       new float[] {0f /* x0 */, 0f /* y0 */, 1f /* x1 */, 0f /* y1 */, 0f /* x2 */, 1f /* y2 */};
   private final float[] dstPoints = new float[6];
-  private final Point renderSize = new Point();
   private int renderWidth;
   private int renderHeight;
 
@@ -166,7 +159,7 @@ public class VideoFrameDrawer {
 
     // Multiply with the width and height to get the positions in terms of pixels.
     for (int i = 0; i < 3; ++i) {
-      dstPoints[i * 2] *= frameWidth;
+      dstPoints[i * 2 + 0] *= frameWidth;
       dstPoints[i * 2 + 1] *= frameHeight;
     }
 
@@ -180,7 +173,6 @@ public class VideoFrameDrawer {
   // textures.
   @Nullable private VideoFrame lastI420Frame;
   private final Matrix renderMatrix = new Matrix();
-  private final Matrix renderRotateMatrix = new Matrix();
 
   public void drawFrame(VideoFrame frame, RendererCommon.GlDrawer drawer) {
     drawFrame(frame, drawer, null /* additionalRenderMatrix */);
@@ -189,14 +181,14 @@ public class VideoFrameDrawer {
   public void drawFrame(
       VideoFrame frame, RendererCommon.GlDrawer drawer, Matrix additionalRenderMatrix) {
     drawFrame(frame, drawer, additionalRenderMatrix, 0 /* viewportX */, 0 /* viewportY */,
-        frame.getRotatedWidth(), frame.getRotatedHeight(), false, false);
+        frame.getRotatedWidth(), frame.getRotatedHeight());
   }
 
   public void drawFrame(VideoFrame frame, RendererCommon.GlDrawer drawer,
       @Nullable Matrix additionalRenderMatrix, int viewportX, int viewportY, int viewportWidth,
-      int viewportHeight, boolean rotate, boolean blur) {
-    final int width = rotate ? frame.getRotatedHeight() : frame.getRotatedWidth();
-    final int height = rotate ? frame.getRotatedWidth() : frame.getRotatedHeight();
+      int viewportHeight) {
+    final int width = frame.getRotatedWidth();
+    final int height = frame.getRotatedHeight();
     calculateTransformedRenderSize(width, height, additionalRenderMatrix);
     if (renderWidth <= 0 || renderHeight <= 0) {
       Logging.w(TAG, "Illegal frame size: " + renderWidth + "x" + renderHeight);
@@ -217,8 +209,8 @@ public class VideoFrameDrawer {
 
     if (isTextureFrame) {
       lastI420Frame = null;
-      drawTexture(drawer, (VideoFrame.TextureBuffer) frame.getBuffer(), renderMatrix, frame.getRotatedWidth(), frame.getRotatedHeight(), renderWidth,
-          renderHeight, viewportX, viewportY, viewportWidth, viewportHeight, blur);
+      drawTexture(drawer, (VideoFrame.TextureBuffer) frame.getBuffer(), renderMatrix, renderWidth,
+          renderHeight, viewportX, viewportY, viewportWidth, viewportHeight);
     } else {
       // Only upload the I420 data to textures once per frame, if we are called multiple times
       // with the same frame.
@@ -229,9 +221,9 @@ public class VideoFrameDrawer {
         i420Buffer.release();
       }
 
-      drawer.drawYuv(yuvUploader.getYuvTextures(), frame.getBuffer().getWidth(), frame.getBuffer().getHeight(), frame.getRotatedWidth(), frame.getRotatedHeight(),
+      drawer.drawYuv(yuvUploader.getYuvTextures(),
           RendererCommon.convertMatrixFromAndroidGraphicsMatrix(renderMatrix), renderWidth,
-          renderHeight, viewportX, viewportY, viewportWidth, viewportHeight, blur);
+          renderHeight, viewportX, viewportY, viewportWidth, viewportHeight);
     }
   }
 

@@ -14,18 +14,15 @@ import android.graphics.Bitmap;
 import android.graphics.Matrix;
 import android.graphics.SurfaceTexture;
 import android.opengl.GLES20;
-import android.os.Handler;
-import android.os.HandlerThread;
-import android.os.Looper;
-import android.os.Message;
-import androidx.annotation.Nullable;
+import android.opengl.GLException;
 import android.view.Surface;
-
-import org.telegram.messenger.FileLog;
-
+import androidx.annotation.GuardedBy;
+import androidx.annotation.Nullable;
 import java.nio.ByteBuffer;
+import java.text.DecimalFormat;
 import java.util.ArrayList;
 import java.util.Iterator;
+import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
@@ -35,14 +32,21 @@ import java.util.concurrent.TimeUnit;
  */
 public class EglRenderer implements VideoSink {
   private static final String TAG = "EglRenderer";
+  private static final UUID EMPTY_UUID = new UUID(0L, 0L); // All zeros
   private static final long LOG_INTERVAL_SEC = 4;
-
-  public boolean firstFrameRendered;
 
   public interface FrameListener { void onFrame(Bitmap frame); }
 
+  /**
+   * Can be implemented by the clients who want to know exactly when a render happens.
+   */
+  public interface RenderListener {
+    /** Fired when swapBuffers happens. */
+    void onRender(long timestampNs);
+  }
+
   /** Callback for clients to be notified about errors encountered during rendering. */
-  public interface ErrorCallback {
+  public static interface ErrorCallback {
     /** Called if GLES20.GL_OUT_OF_MEMORY is encountered during rendering. */
     void onGlOutOfMemory();
   }
@@ -64,11 +68,6 @@ public class EglRenderer implements VideoSink {
 
   private class EglSurfaceCreation implements Runnable {
     private Object surface;
-    private final boolean background;
-
-    public EglSurfaceCreation(boolean background) {
-      this.background = background;
-    }
 
     // TODO(bugs.webrtc.org/8491): Remove NoSynchronizedMethodCheck suppression.
     @SuppressWarnings("NoSynchronizedMethodCheck")
@@ -80,66 +79,43 @@ public class EglRenderer implements VideoSink {
     // TODO(bugs.webrtc.org/8491): Remove NoSynchronizedMethodCheck suppression.
     @SuppressWarnings("NoSynchronizedMethodCheck")
     public synchronized void run() {
-      if (surface != null && eglBase != null && (background ? !eglBase.hasBackgroundSurface() : !eglBase.hasSurface())) {
+      if (surface != null && eglBase != null && !eglBase.hasSurface()) {
         if (surface instanceof Surface) {
           eglBase.createSurface((Surface) surface);
         } else if (surface instanceof SurfaceTexture) {
-          if (background) {
-            eglBase.createBackgroundSurface((SurfaceTexture) surface);
-          } else {
-            eglBase.createSurface((SurfaceTexture) surface);
-          }
-
+          eglBase.createSurface((SurfaceTexture) surface);
         } else {
           throw new IllegalStateException("Invalid surface: " + surface);
         }
-        if (!background) {
-          eglBase.makeCurrent();
-          // Necessary for YUV frames with odd width.
-          GLES20.glPixelStorei(GLES20.GL_UNPACK_ALIGNMENT, 1);
-        } else {
-          eglBase.makeBackgroundCurrent();
-          // Necessary for YUV frames with odd width.
-          GLES20.glPixelStorei(GLES20.GL_UNPACK_ALIGNMENT, 1);
-          if (eglBase.hasSurface()) {
-            eglBase.makeCurrent();
-          }
-        }
-      }
-    }
-  }
-
-  /**
-   * Handler that triggers a callback when an uncaught exception happens when handling a message.
-   */
-  private static class HandlerWithExceptionCallback extends Handler {
-    private final Runnable exceptionCallback;
-
-    public HandlerWithExceptionCallback(Looper looper, Runnable exceptionCallback) {
-      super(looper);
-      this.exceptionCallback = exceptionCallback;
-    }
-
-    @Override
-    public void dispatchMessage(Message msg) {
-      try {
-        super.dispatchMessage(msg);
-      } catch (Exception e) {
-        Logging.e(TAG, "Exception on EglRenderer thread", e);
-        exceptionCallback.run();
-        throw e;
+        eglBase.makeCurrent();
+        // Necessary for YUV frames with odd width.
+        GLES20.glPixelStorei(GLES20.GL_UNPACK_ALIGNMENT, 1);
       }
     }
   }
 
   protected final String name;
 
-  // |renderThreadHandler| is a handler for communicating with |renderThread|, and is synchronized
-  // on |handlerLock|.
-  private final Object handlerLock = new Object();
-  @Nullable private Handler renderThreadHandler;
+  // An id to uniquely identify the renderer, used for when we're scheduling
+  // frames for render.
+  private UUID id = EMPTY_UUID;
+
+  // `eglThread` is used for rendering, and is synchronized on `threadLock`.
+  private final Object threadLock = new Object();
+  @GuardedBy("threadLock") @Nullable private EglThread eglThread;
+
+  private final Runnable eglExceptionCallback = new Runnable() {
+    @Override
+    public void run() {
+      synchronized (threadLock) {
+        eglThread = null;
+      }
+    }
+  };
 
   private final ArrayList<FrameListenerAndParams> frameListeners = new ArrayList<>();
+
+  private final ArrayList<RenderListener> renderListeners = new ArrayList<>();
 
   private volatile ErrorCallback errorCallback;
 
@@ -159,11 +135,11 @@ public class EglRenderer implements VideoSink {
   private boolean usePresentationTimeStamp;
   private final Matrix drawMatrix = new Matrix();
 
-  // Pending frame to render. Serves as a queue with size 1. Synchronized on |frameLock|.
+  // Pending frame to render. Serves as a queue with size 1. Synchronized on `frameLock`.
   private final Object frameLock = new Object();
   @Nullable private VideoFrame pendingFrame;
 
-  // These variables are synchronized on |layoutLock|.
+  // These variables are synchronized on `layoutLock`.
   private final Object layoutLock = new Object();
   private float layoutAspectRatio;
   // If true, mirrors the video stream horizontally.
@@ -171,8 +147,8 @@ public class EglRenderer implements VideoSink {
   // If true, mirrors the video stream vertically.
   private boolean mirrorVertically;
 
-  private int rotation;
-
+  // These variables are synchronized on `statisticsLock`.
+  private final Object statisticsLock = new Object();
   // Total number of video frames received in renderFrame() call.
   private int framesReceived;
   // Number of video frames dropped by renderFrame() because previous frame has not been rendered
@@ -180,6 +156,8 @@ public class EglRenderer implements VideoSink {
   private int framesDropped;
   // Number of rendered video frames.
   private int framesRendered;
+  // Start time for counting these statistics, or 0 if we haven't started measuring yet.
+  private long statisticsStartTimeNs;
   // Time in ns spent in renderFrameOnRenderThread() function.
   private long renderTimeNs;
   // Time in ns spent by the render thread in the swapBuffers() function.
@@ -189,12 +167,25 @@ public class EglRenderer implements VideoSink {
   private final GlTextureFrameBuffer bitmapTextureFramebuffer =
       new GlTextureFrameBuffer(GLES20.GL_RGBA);
 
-  private final EglSurfaceCreation eglSurfaceCreationRunnable = new EglSurfaceCreation(false);
-  private final EglSurfaceCreation eglSurfaceBackgroundCreationRunnable = new EglSurfaceCreation(true);
+  private final Runnable logStatisticsRunnable = new Runnable() {
+    @Override
+    public void run() {
+      logStatistics();
+      synchronized (threadLock) {
+        if (eglThread != null) {
+          eglThread.getHandler().removeCallbacks(logStatisticsRunnable);
+          eglThread.getHandler().postDelayed(
+              logStatisticsRunnable, TimeUnit.SECONDS.toMillis(LOG_INTERVAL_SEC));
+        }
+      }
+    }
+  };
+
+  private final EglSurfaceCreation eglSurfaceCreationRunnable = new EglSurfaceCreation();
 
   /**
-   * Standard constructor. The name will be used for the render thread name and included when
-   * logging. In order to render something, you must first call init() and createEglSurface.
+   * Standard constructor. The name will be included when logging. In order to render something,
+   * you must first call init() and createEglSurface.
    */
   public EglRenderer(String name) {
     this(name, new VideoFrameDrawer());
@@ -205,53 +196,61 @@ public class EglRenderer implements VideoSink {
     this.frameDrawer = videoFrameDrawer;
   }
 
+  public void init(
+      EglThread eglThread, RendererCommon.GlDrawer drawer, boolean usePresentationTimeStamp) {
+    synchronized (threadLock) {
+      if (this.eglThread != null) {
+        throw new IllegalStateException(name + "Already initialized");
+      }
+
+      logD("Initializing EglRenderer");
+      this.eglThread = eglThread;
+      this.drawer = drawer;
+      this.usePresentationTimeStamp = usePresentationTimeStamp;
+
+      eglThread.addExceptionCallback(eglExceptionCallback);
+
+      eglBase = eglThread.createEglBaseWithSharedConnection();
+      eglThread.getHandler().post(eglSurfaceCreationRunnable);
+
+      final long currentTimeNs = System.nanoTime();
+      resetStatistics(currentTimeNs);
+
+      eglThread.getHandler().postDelayed(
+          logStatisticsRunnable, TimeUnit.SECONDS.toMillis(LOG_INTERVAL_SEC));
+    }
+  }
+
   /**
-   * Initialize this class, sharing resources with |sharedContext|. The custom |drawer| will be used
+   * Intializes this class with the given parameters.
+   *
+   * The new parameter here, `overwritePendingFrames` overwrites instead of
+   * queueing frames when passing them to the synchronized renderer.
+   */
+  public void init(
+      EglThread eglThread,
+      RendererCommon.GlDrawer drawer,
+      boolean usePresentationTimeStamp,
+      boolean overwritePendingFrames) {
+      if (overwritePendingFrames) {
+        id = UUID.randomUUID();
+      }
+      init(eglThread, drawer, usePresentationTimeStamp);
+  }
+
+  /**
+   * Initialize this class, sharing resources with `sharedContext`. The custom `drawer` will be used
    * for drawing frames on the EGLSurface. This class is responsible for calling release() on
-   * |drawer|. It is allowed to call init() to reinitialize the renderer after a previous
+   * `drawer`. It is allowed to call init() to reinitialize the renderer after a previous
    * init()/release() cycle. If usePresentationTimeStamp is true, eglPresentationTimeANDROID will be
    * set with the frame timestamps, which specifies desired presentation time and might be useful
    * for e.g. syncing audio and video.
    */
   public void init(@Nullable final EglBase.Context sharedContext, final int[] configAttributes,
       RendererCommon.GlDrawer drawer, boolean usePresentationTimeStamp) {
-    synchronized (handlerLock) {
-      if (renderThreadHandler != null) {
-        throw new IllegalStateException(name + "Already initialized");
-      }
-      logD("Initializing EglRenderer");
-      this.drawer = drawer;
-      this.usePresentationTimeStamp = usePresentationTimeStamp;
-      firstFrameRendered = false;
-
-      final HandlerThread renderThread = new HandlerThread(name + "EglRenderer");
-      renderThread.start();
-      renderThreadHandler =
-          new HandlerWithExceptionCallback(renderThread.getLooper(), new Runnable() {
-            @Override
-            public void run() {
-              synchronized (handlerLock) {
-                renderThreadHandler = null;
-              }
-            }
-          });
-      // Create EGL context on the newly created render thread. It should be possibly to create the
-      // context on this thread and make it current on the render thread, but this causes failure on
-      // some Marvel based JB devices. https://bugs.chromium.org/p/webrtc/issues/detail?id=6350.
-      renderThreadHandler.post(() -> {
-        // If sharedContext is null, then texture frames are disabled. This is typically for old
-        // devices that might not be fully spec compliant, so force EGL 1.0 since EGL 1.4 has
-        // caused trouble on some weird devices.
-        if (sharedContext == null) {
-          logD("EglBase10.create context");
-          eglBase = EglBase.createEgl10(configAttributes);
-        } else {
-          logD("EglBase.create shared context");
-          eglBase = EglBase.create(sharedContext, configAttributes);
-        }
-      });
-      renderThreadHandler.post(eglSurfaceCreationRunnable);
-    }
+    EglThread thread =
+        EglThread.create(/* releaseMonitor= */ null, sharedContext, configAttributes);
+    init(thread, drawer, usePresentationTimeStamp);
   }
 
   /**
@@ -265,32 +264,16 @@ public class EglRenderer implements VideoSink {
   }
 
   public void createEglSurface(Surface surface) {
-    createEglSurfaceInternal(surface, false);
+    createEglSurfaceInternal(surface);
   }
 
   public void createEglSurface(SurfaceTexture surfaceTexture) {
-    createEglSurfaceInternal(surfaceTexture, false);
+    createEglSurfaceInternal(surfaceTexture);
   }
 
-  public void createBackgroundSurface(SurfaceTexture surface) {
-    createEglSurfaceInternal(surface, true);
-  }
-
-  private void createEglSurfaceInternal(Object surface, boolean background) {
-    if (background) {
-      eglSurfaceBackgroundCreationRunnable.setSurface(surface);
-      synchronized (handlerLock) {
-        if (renderThreadHandler != null) {
-          renderThreadHandler.post(eglSurfaceBackgroundCreationRunnable);
-        } else {
-          FileLog.d("can't create background surface. render thread is null");
-        }
-      }
-     // postToRenderThread(eglSurfaceBackgroundCreationRunnable);
-    } else {
-      eglSurfaceCreationRunnable.setSurface(surface);
-      postToRenderThread(eglSurfaceCreationRunnable);
-    }
+  private void createEglSurfaceInternal(Object surface) {
+    eglSurfaceCreationRunnable.setSurface(surface);
+    postToRenderThread(eglSurfaceCreationRunnable);
   }
 
   /**
@@ -302,13 +285,16 @@ public class EglRenderer implements VideoSink {
   public void release() {
     logD("Releasing.");
     final CountDownLatch eglCleanupBarrier = new CountDownLatch(1);
-    synchronized (handlerLock) {
-      if (renderThreadHandler == null) {
+    synchronized (threadLock) {
+      if (eglThread == null) {
         logD("Already released");
         return;
       }
+      eglThread.getHandler().removeCallbacks(logStatisticsRunnable);
+      eglThread.removeExceptionCallback(eglExceptionCallback);
+
       // Release EGL and GL resources on render thread.
-      renderThreadHandler.postAtFrontOfQueue(() -> {
+      eglThread.getHandler().postAtFrontOfQueue(() -> {
         // Detach current shader program.
         synchronized (EglBase.lock) {
           GLES20.glUseProgram(/* program= */ 0);
@@ -319,23 +305,22 @@ public class EglRenderer implements VideoSink {
         }
         frameDrawer.release();
         bitmapTextureFramebuffer.release();
+
         if (eglBase != null) {
           logD("eglBase detach and release.");
           eglBase.detachCurrent();
           eglBase.release();
           eglBase = null;
         }
+
+        renderListeners.clear();
         frameListeners.clear();
         eglCleanupBarrier.countDown();
       });
-      final Looper renderLooper = renderThreadHandler.getLooper();
-      // TODO(magjed): Replace this post() with renderLooper.quitSafely() when API support >= 18.
-      renderThreadHandler.post(() -> {
-        logD("Quitting render thread.");
-        renderLooper.quit();
-      });
+
       // Don't accept any more frames or messages to the render thread.
-      renderThreadHandler = null;
+      eglThread.release();
+      eglThread = null;
     }
     // Make sure the EGL/GL cleanup posted above is executed.
     ThreadUtils.awaitUninterruptibly(eglCleanupBarrier);
@@ -348,10 +333,24 @@ public class EglRenderer implements VideoSink {
     logD("Releasing done.");
   }
 
+  /**
+   * Reset the statistics logged in logStatistics().
+   */
+  private void resetStatistics(long currentTimeNs) {
+    synchronized (statisticsLock) {
+      statisticsStartTimeNs = currentTimeNs;
+      framesReceived = 0;
+      framesDropped = 0;
+      framesRendered = 0;
+      renderTimeNs = 0;
+      renderSwapBufferTimeNs = 0;
+    }
+  }
+
   public void printStackTrace() {
-    synchronized (handlerLock) {
+    synchronized (threadLock) {
       final Thread renderThread =
-          (renderThreadHandler == null) ? null : renderThreadHandler.getLooper().getThread();
+          (eglThread == null) ? null : eglThread.getHandler().getLooper().getThread();
       if (renderThread != null) {
         final StackTraceElement[] renderStackTrace = renderThread.getStackTrace();
         if (renderStackTrace.length > 0) {
@@ -368,7 +367,6 @@ public class EglRenderer implements VideoSink {
    * Set if the video stream should be mirrored horizontally or not.
    */
   public void setMirror(final boolean mirror) {
-    logD("setMirrorHorizontally: " + mirror);
     synchronized (layoutLock) {
       this.mirrorHorizontally = mirror;
     }
@@ -378,7 +376,6 @@ public class EglRenderer implements VideoSink {
    * Set if the video stream should be mirrored vertically or not.
    */
   public void setMirrorVertically(final boolean mirrorVertically) {
-    logD("setMirrorVertically: " + mirrorVertically);
     synchronized (layoutLock) {
       this.mirrorVertically = mirrorVertically;
     }
@@ -389,10 +386,8 @@ public class EglRenderer implements VideoSink {
    * Set this to 0 to disable cropping.
    */
   public void setLayoutAspectRatio(float layoutAspectRatio) {
-    if (this.layoutAspectRatio != layoutAspectRatio) {
-      synchronized (layoutLock) {
-        this.layoutAspectRatio = layoutAspectRatio;
-      }
+    synchronized (layoutLock) {
+      this.layoutAspectRatio = layoutAspectRatio;
     }
   }
 
@@ -403,7 +398,6 @@ public class EglRenderer implements VideoSink {
    *            reduction.
    */
   public void setFpsReduction(float fps) {
-    logD("setFpsReduction: " + fps);
     synchronized (fpsReductionLock) {
       final long previousRenderPeriodNs = minRenderPeriodNs;
       if (fps <= 0) {
@@ -446,7 +440,7 @@ public class EglRenderer implements VideoSink {
    *                 It should be lightweight and must not call removeFrameListener.
    * @param scale    The scale of the Bitmap passed to the callback, or 0 if no Bitmap is
    *                 required.
-   * @param drawer   Custom drawer to use for this frame listener or null to use the default one.
+   * @param drawerParam   Custom drawer to use for this frame listener or null to use the default.
    */
   public void addFrameListener(
       final FrameListener listener, final float scale, final RendererCommon.GlDrawer drawerParam) {
@@ -460,7 +454,7 @@ public class EglRenderer implements VideoSink {
    *                 It should be lightweight and must not call removeFrameListener.
    * @param scale    The scale of the Bitmap passed to the callback, or 0 if no Bitmap is
    *                 required.
-   * @param drawer   Custom drawer to use for this frame listener or null to use the default one.
+   * @param drawerParam   Custom drawer to use for this frame listener or null to use the default.
    * @param applyFpsReduction This callback will not be called for frames that have been dropped by
    *                          FPS reduction.
    */
@@ -474,19 +468,29 @@ public class EglRenderer implements VideoSink {
   }
 
   /**
+   * Register a callback to be invoked when a new video frame has been rendered.
+   *
+   * @param listener The callback to be invoked. The callback will be invoked on the render thread.
+   *                 It should be lightweight and must not call removeRenderListener.
+   */
+  public void addRenderListener(final RenderListener listener) {
+    renderListeners.add(listener);
+  }
+
+  /**
    * Remove any pending callback that was added with addFrameListener. If the callback is not in
    * the queue, nothing happens. It is ensured that callback won't be called after this method
    * returns.
    *
-   * @param runnable The callback to remove.
+   * @param listener The callback to remove.
    */
   public void removeFrameListener(final FrameListener listener) {
     final CountDownLatch latch = new CountDownLatch(1);
-    synchronized (handlerLock) {
-      if (renderThreadHandler == null) {
+    synchronized (threadLock) {
+      if (eglThread == null) {
         return;
       }
-      if (Thread.currentThread() == renderThreadHandler.getLooper().getThread()) {
+      if (Thread.currentThread() == eglThread.getHandler().getLooper().getThread()) {
         throw new RuntimeException("removeFrameListener must not be called on the render thread.");
       }
       postToRenderThread(() -> {
@@ -502,6 +506,36 @@ public class EglRenderer implements VideoSink {
     ThreadUtils.awaitUninterruptibly(latch);
   }
 
+  /**
+   * Remove any pending callback that was added with addRenderListener. If the callback is not in
+   * the queue, nothing happens. It is ensured that callback won't be called after this method
+   * returns.
+   *
+   * @param listener The callback to remove.
+   */
+  public void removeRenderListener(final RenderListener listener) {
+    final CountDownLatch latch = new CountDownLatch(1);
+    synchronized (threadLock) {
+      if (eglThread == null) {
+        return;
+      }
+      if (Thread.currentThread() == eglThread.getHandler().getLooper().getThread()) {
+        throw new RuntimeException("removeRenderListener must not be called on the render thread.");
+      }
+      postToRenderThread(
+          () -> {
+            latch.countDown();
+            final Iterator<RenderListener> iter = renderListeners.iterator();
+            while (iter.hasNext()) {
+              if (iter.next() == listener) {
+                iter.remove();
+              }
+            }
+          });
+    }
+    ThreadUtils.awaitUninterruptibly(latch);
+  }
+
   /** Can be set in order to be notified about errors encountered during rendering. */
   public void setErrorCallback(ErrorCallback errorCallback) {
     this.errorCallback = errorCallback;
@@ -510,9 +544,12 @@ public class EglRenderer implements VideoSink {
   // VideoSink interface.
   @Override
   public void onFrame(VideoFrame frame) {
+    synchronized (statisticsLock) {
+      ++framesReceived;
+    }
     final boolean dropOldFrame;
-    synchronized (handlerLock) {
-      if (renderThreadHandler == null) {
+    synchronized (threadLock) {
+      if (eglThread == null) {
         logD("Dropping frame - Not initialized or already released.");
         return;
       }
@@ -523,51 +560,46 @@ public class EglRenderer implements VideoSink {
         }
         pendingFrame = frame;
         pendingFrame.retain();
-        renderThreadHandler.post(this ::renderFrameOnRenderThread);
+        eglThread.getHandler().post(this::renderFrameOnRenderThread);
       }
     }
-  }
-
-  public void setRotation(int value) {
-    synchronized (layoutLock) {
-      rotation = value;
+    if (dropOldFrame) {
+      synchronized (statisticsLock) {
+        ++framesDropped;
+      }
     }
   }
 
   /**
    * Release EGL surface. This function will block until the EGL surface is released.
    */
-  public void releaseEglSurface(final Runnable completionCallback, boolean background) {
+  public void releaseEglSurface(final Runnable completionCallback) {
     // Ensure that the render thread is no longer touching the Surface before returning from this
     // function.
     eglSurfaceCreationRunnable.setSurface(null /* surface */);
-    synchronized (handlerLock) {
-      if (renderThreadHandler != null) {
-        renderThreadHandler.removeCallbacks(eglSurfaceCreationRunnable);
-        renderThreadHandler.postAtFrontOfQueue(() -> {
+    synchronized (threadLock) {
+      if (eglThread != null) {
+        eglThread.getHandler().removeCallbacks(eglSurfaceCreationRunnable);
+        eglThread.getHandler().postAtFrontOfQueue(() -> {
           if (eglBase != null) {
             eglBase.detachCurrent();
-            eglBase.releaseSurface(background);
+            eglBase.releaseSurface();
           }
-          if (completionCallback != null) {
-            completionCallback.run();
-          }
+          completionCallback.run();
         });
         return;
       }
     }
-    if (completionCallback != null) {
-      completionCallback.run();
-    }
+    completionCallback.run();
   }
 
   /**
    * Private helper function to post tasks safely.
    */
   private void postToRenderThread(Runnable runnable) {
-    synchronized (handlerLock) {
-      if (renderThreadHandler != null) {
-        renderThreadHandler.post(runnable);
+    synchronized (threadLock) {
+      if (eglThread != null) {
+        eglThread.getHandler().post(runnable);
       }
     }
   }
@@ -575,17 +607,10 @@ public class EglRenderer implements VideoSink {
   private void clearSurfaceOnRenderThread(float r, float g, float b, float a) {
     if (eglBase != null && eglBase.hasSurface()) {
       logD("clearSurface");
-      GLES20.glClearColor(r, g, b, a);
-      GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT);
-      eglBase.swapBuffers(false);
-    }
-    if (eglBase != null && eglBase.hasBackgroundSurface()) {
-      eglBase.makeBackgroundCurrent();
-      logD("clearSurface in background");
-      GLES20.glClearColor(r, g, b, a);
-      GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT);
-      eglBase.swapBuffers(true);
       eglBase.makeCurrent();
+      GLES20.glClearColor(r, g, b, a);
+      GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT);
+      eglBase.swapBuffers();
     }
   }
 
@@ -594,38 +619,61 @@ public class EglRenderer implements VideoSink {
    */
   public void clearImage() {
     clearImage(0 /* red */, 0 /* green */, 0 /* blue */, 0 /* alpha */);
-    firstFrameRendered = false;
   }
 
   /**
    * Post a task to clear the surface to a specific color.
    */
   public void clearImage(final float r, final float g, final float b, final float a) {
-    synchronized (handlerLock) {
-      if (renderThreadHandler == null) {
+    synchronized (threadLock) {
+      if (eglThread == null) {
         return;
       }
-      renderThreadHandler.postAtFrontOfQueue(() -> clearSurfaceOnRenderThread(r, g, b, a));
+      eglThread.getHandler().postAtFrontOfQueue(() -> clearSurfaceOnRenderThread(r, g, b, a));
     }
   }
 
-  public void getTexture(GlGenericDrawer.TextureCallback callback) {
-    synchronized (handlerLock) {
-      try {
-        if (renderThreadHandler != null) {
-          renderThreadHandler.post(() -> frameDrawer.getRenderBufferBitmap(drawer, rotation, callback));
-        }
-      } catch (Exception e) {
-        FileLog.e(e);
+  private void swapBuffersOnRenderThread(final VideoFrame frame, long swapBuffersStartTimeNs) {
+    synchronized (threadLock) {
+      if (eglThread == null) {
+        return;
+      }
+      EglThread.RenderUpdate renderUpdate =
+          runsInline -> {
+            if (!runsInline) {
+              if (eglBase == null || !eglBase.hasSurface()) {
+                return;
+              }
+              eglBase.makeCurrent();
+            }
+
+            if (usePresentationTimeStamp) {
+              eglBase.swapBuffers(frame.getTimestampNs());
+            } else {
+              eglBase.swapBuffers();
+            }
+
+            for (var listener : renderListeners) {
+              listener.onRender(System.nanoTime());
+            }
+
+            synchronized (statisticsLock) {
+              renderSwapBufferTimeNs += (System.nanoTime() - swapBuffersStartTimeNs);
+            }
+          };
+      if (id.equals(EMPTY_UUID)) {
+        eglThread.scheduleRenderUpdate(renderUpdate);
+      } else {
+        eglThread.scheduleRenderUpdate(id, renderUpdate);
       }
     }
   }
 
   /**
-   * Renders and releases |pendingFrame|.
+   * Renders and releases `pendingFrame`.
    */
   private void renderFrameOnRenderThread() {
-    // Fetch and render |pendingFrame|.
+    // Fetch and render `pendingFrame`.
     final VideoFrame frame;
     synchronized (frameLock) {
       if (pendingFrame == null) {
@@ -639,6 +687,14 @@ public class EglRenderer implements VideoSink {
       frame.release();
       return;
     }
+    try {
+      eglBase.makeCurrent();
+    } catch (GLException e) {
+      logE("Error while eglMakeCurrent", e);
+      frame.release();
+      return;
+    }
+
     // Check if fps reduction is active.
     final boolean shouldRenderFrame;
     synchronized (fpsReductionLock) {
@@ -651,6 +707,7 @@ public class EglRenderer implements VideoSink {
       } else {
         final long currentTimeNs = System.nanoTime();
         if (currentTimeNs < nextFrameTimeNs) {
+          logD("Skipping frame rendering - fps reduction is active.");
           shouldRenderFrame = false;
         } else {
           nextFrameTimeNs += minRenderPeriodNs;
@@ -663,8 +720,7 @@ public class EglRenderer implements VideoSink {
 
     final long startTimeNs = System.nanoTime();
 
-    boolean rotate = Math.abs(rotation) == 90 || Math.abs(rotation) == 270;
-    final float frameAspectRatio = (rotate ? frame.getRotatedHeight() : frame.getRotatedWidth()) / (float) (rotate ? frame.getRotatedWidth() : frame.getRotatedHeight());
+    final float frameAspectRatio = frame.getRotatedWidth() / (float) frame.getRotatedHeight();
     final float drawnAspectRatio;
     synchronized (layoutLock) {
       drawnAspectRatio = layoutAspectRatio != 0f ? layoutAspectRatio : frameAspectRatio;
@@ -683,41 +739,23 @@ public class EglRenderer implements VideoSink {
 
     drawMatrix.reset();
     drawMatrix.preTranslate(0.5f, 0.5f);
-    drawMatrix.preRotate(rotation);
     drawMatrix.preScale(mirrorHorizontally ? -1f : 1f, mirrorVertically ? -1f : 1f);
     drawMatrix.preScale(scaleX, scaleY);
     drawMatrix.preTranslate(-0.5f, -0.5f);
 
     try {
       if (shouldRenderFrame) {
+        GLES20.glClearColor(0 /* red */, 0 /* green */, 0 /* blue */, 0 /* alpha */);
+        GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT);
         frameDrawer.drawFrame(frame, drawer, drawMatrix, 0 /* viewportX */, 0 /* viewportY */,
-                eglBase.surfaceWidth(), eglBase.surfaceHeight(), rotate, false);
-
-        if (eglBase.hasBackgroundSurface()) {
-          eglBase.makeBackgroundCurrent();
-
-          frameDrawer.drawFrame(frame, drawer, drawMatrix, 0, 0,
-                  eglBase.surfaceWidth(), eglBase.surfaceHeight(), rotate, true);
-
-          if (usePresentationTimeStamp) {
-            eglBase.swapBuffers(frame.getTimestampNs(), true);
-          } else {
-            eglBase.swapBuffers(true);
-          }
-          eglBase.makeCurrent();
-        }
+            eglBase.surfaceWidth(), eglBase.surfaceHeight());
 
         final long swapBuffersStartTimeNs = System.nanoTime();
-        if (usePresentationTimeStamp) {
-          eglBase.swapBuffers(frame.getTimestampNs(), false);
-        } else {
-          eglBase.swapBuffers(false);
-        }
+        swapBuffersOnRenderThread(frame, swapBuffersStartTimeNs);
 
-
-        if (!firstFrameRendered) {
-          firstFrameRendered = true;
-          onFirstFrameRendered();
+        synchronized (statisticsLock) {
+          ++framesRendered;
+          renderTimeNs += (swapBuffersStartTimeNs - startTimeNs);
         }
       }
 
@@ -732,15 +770,11 @@ public class EglRenderer implements VideoSink {
       drawer.release();
       frameDrawer.release();
       bitmapTextureFramebuffer.release();
-      // Continue here on purpose and retry again for next frame. In worst case, this is a continous
-      // problem and no more frames will be drawn.
+      // Continue here on purpose and retry again for next frame. In worst case, this is a
+      // continuous problem and no more frames will be drawn.
     } finally {
       frame.release();
     }
-  }
-
-  protected void onFirstFrameRendered() {
-
   }
 
   private void notifyCallbacks(VideoFrame frame, boolean wasRendered) {
@@ -749,7 +783,6 @@ public class EglRenderer implements VideoSink {
 
     drawMatrix.reset();
     drawMatrix.preTranslate(0.5f, 0.5f);
-    drawMatrix.preRotate(rotation);
     drawMatrix.preScale(mirrorHorizontally ? -1f : 1f, mirrorVertically ? -1f : 1f);
     drawMatrix.preScale(1f, -1f); // We want the output to be upside down for Bitmap.
     drawMatrix.preTranslate(-0.5f, -0.5f);
@@ -779,7 +812,7 @@ public class EglRenderer implements VideoSink {
       GLES20.glClearColor(0 /* red */, 0 /* green */, 0 /* blue */, 0 /* alpha */);
       GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT);
       frameDrawer.drawFrame(frame, listenerAndParams.drawer, drawMatrix, 0 /* viewportX */,
-          0 /* viewportY */, scaledWidth, scaledHeight, false, false);
+          0 /* viewportY */, scaledWidth, scaledHeight);
 
       final ByteBuffer bitmapBuffer = ByteBuffer.allocateDirect(scaledWidth * scaledHeight * 4);
       GLES20.glViewport(0, 0, scaledWidth, scaledHeight);
@@ -792,6 +825,31 @@ public class EglRenderer implements VideoSink {
       final Bitmap bitmap = Bitmap.createBitmap(scaledWidth, scaledHeight, Bitmap.Config.ARGB_8888);
       bitmap.copyPixelsFromBuffer(bitmapBuffer);
       listenerAndParams.listener.onFrame(bitmap);
+    }
+  }
+
+  private String averageTimeAsString(long sumTimeNs, int count) {
+    return (count <= 0) ? "NA" : TimeUnit.NANOSECONDS.toMicros(sumTimeNs / count) + " us";
+  }
+
+  private void logStatistics() {
+    final DecimalFormat fpsFormat = new DecimalFormat("#.0");
+    final long currentTimeNs = System.nanoTime();
+    synchronized (statisticsLock) {
+      final long elapsedTimeNs = currentTimeNs - statisticsStartTimeNs;
+      if (elapsedTimeNs <= 0 || (minRenderPeriodNs == Long.MAX_VALUE && framesReceived == 0)) {
+        return;
+      }
+      final float renderFps = framesRendered * TimeUnit.SECONDS.toNanos(1) / (float) elapsedTimeNs;
+      logD("Duration: " + TimeUnit.NANOSECONDS.toMillis(elapsedTimeNs) + " ms."
+          + " Frames received: " + framesReceived + "."
+          + " Dropped: " + framesDropped + "."
+          + " Rendered: " + framesRendered + "."
+          + " Render fps: " + fpsFormat.format(renderFps) + "."
+          + " Average render time: " + averageTimeAsString(renderTimeNs, framesRendered) + "."
+          + " Average swapBuffer time: "
+          + averageTimeAsString(renderSwapBufferTimeNs, framesRendered) + ".");
+      resetStatistics(currentTimeNs);
     }
   }
 

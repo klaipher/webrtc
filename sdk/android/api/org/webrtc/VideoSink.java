@@ -11,7 +11,7 @@
 package org.webrtc;
 
 /**
- * Java version of rtc::VideoSinkInterface.
+ * Java version of webrtc::VideoSinkInterface.
  */
 public interface VideoSink {
   /**
@@ -20,8 +20,4 @@ public interface VideoSink {
    * when the reference is no longer needed.
    */
   @CalledByNative void onFrame(VideoFrame frame);
-
-  default void setParentSink(VideoSink parent) {
-
-  }
 }

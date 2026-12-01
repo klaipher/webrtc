@@ -25,8 +25,8 @@ libyuv, system libraries) are printed to stderr by the script and are not listed
   `api/task_queue/default_task_queue_factory_*libevent*.cc` files the iOS BUILD names (the iOS build uses the GCD task queue).
 - **macOS only (164)**: `modules/desktop_capture` (100; the list includes the Windows and Linux entries behind
   CMake conditions), the macOS and desktop audio/video-capture backends, `sdk/objc` AppKit pieces.
-- **Android only (195)**: `sdk/android` JNI and native API (85), the iSAC codec (62), the legacy Java/OpenSL ES/AAudio
-  audio device `modules/audio_device/android` (9 of its 28 files are .cc files the app compiles; AAudio is not built, the rest are headers),
+- **Android only (195, M123 count)**: `sdk/android` JNI and native API (85), the iSAC codec (62; gone in M159), the legacy
+  audio device (moved to the Android app for M159),
   `rtc_base/ifaddrs_android.cc`, test utilities
   (`virtual_socket_server`, `nat_*`, `fake_clock`, ...), `audio/voip`.
 
@@ -41,7 +41,7 @@ libyuv, system libraries) are printed to stderr by the script and are not listed
 - **Include roots.** The repository root, plus: `third_party/abseil-cpp` (abseil-cpp d9b93ccc, the M159 pin),
   `third_party/sframe`, `third_party/sframe/src/include` (cisco/sframe 6a37f061 includes `<namespace.h>` and
   `<sframe/...>`; build it with `-DBORINGSSL` against BoringSSL), `third_party/libsrtp/include`, `third_party/libsrtp/crypto/include`, `third_party/libsrtp_config` (the one
-  `config.h`, needs `-DHAVE_CONFIG_H`), `third_party/crc32c/src/include`, (there is no libevent: Android uses the stdlib task queue, `task_queue_stdlib.cc`). Android also needs `nanogram/android-generated` as an include root (the generated headers include `third_party/jni_zero/jni_export.h`, which resolves from the repository root).
+  `config.h`, needs `-DHAVE_CONFIG_H`), `third_party/crc32c/src/include`, (there is no libevent: Android uses the stdlib task queue, `task_queue_stdlib.cc`). Android also needs `nanogram/android-generated` as an include root (the generated headers include `third_party/jni_zero/...`, which resolves from the repository root).
 - **Prefixes the sources use.** `third_party/ffmpeg/<libav*>/...`, `third_party/openh264/src/codec/api/wels/...`,
   `third_party/opus/src/include/...`, `third_party/libyuv/include/libyuv/...`. macOS builds symlinks for them in the
   build tree (`cmake/nanogram_shims.cmake`); Bazel and Android map the same prefixes in their own files.
@@ -60,7 +60,9 @@ libyuv, system libraries) are printed to stderr by the script and are not listed
 
 - `sdk/android/api`
 - `sdk/android/src/java`
-- `modules/audio_device/android/java/src` (the `org.webrtc.voiceengine` classes)
 - `rtc_base/java/src`
+- `third_party/jni_zero/java/src` (the jni_zero runtime)
+- `nanogram/android-generated/java` (generated `*Jni.java`, `GEN_JNI.java` and enums)
 
-The Java here that Telegram modified imports `org.telegram.*` classes, so it compiles only inside the Android app.
+M159's Java plus Telegram's four crash guards; nothing here imports app classes. `org.webrtc.voiceengine` (the legacy
+audio device's Java) lives in the Android app, with its native side (`jni/voip/legacy_adm`), as in Telegram-Android.

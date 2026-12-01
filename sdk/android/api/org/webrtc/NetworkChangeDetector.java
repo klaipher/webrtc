@@ -30,6 +30,17 @@ public interface NetworkChangeDetector {
     CONNECTION_NONE
   }
 
+  public static enum NetworkSlice {
+    NO_SLICE(0),
+    UNIFIED_COMMUNICATIONS(1);
+
+    public final int code;
+
+    NetworkSlice(int code) {
+      this.code = code;
+    }
+  }
+
   public static class IPAddress {
     public final byte[] address;
 
@@ -37,7 +48,8 @@ public interface NetworkChangeDetector {
       this.address = address;
     }
 
-    @CalledByNative("IPAddress")
+    @SuppressWarnings("UnusedMethod")
+    @CalledByNative
     private byte[] getAddress() {
       return address;
     }
@@ -51,59 +63,83 @@ public interface NetworkChangeDetector {
     public final ConnectionType underlyingTypeForVpn;
     public final long handle;
     public final IPAddress[] ipAddresses;
+    public final NetworkSlice slice;
 
-    public NetworkInformation(String name, ConnectionType type, ConnectionType underlyingTypeForVpn,
-        long handle, IPAddress[] addresses) {
+    public NetworkInformation(
+        String name,
+        ConnectionType type,
+        ConnectionType underlyingTypeForVpn,
+        long handle,
+        IPAddress[] addresses,
+        NetworkSlice slice) {
       this.name = name;
       this.type = type;
       this.underlyingTypeForVpn = underlyingTypeForVpn;
       this.handle = handle;
       this.ipAddresses = addresses;
+      this.slice = slice;
     }
 
-    @CalledByNative("NetworkInformation")
+    @SuppressWarnings("UnusedMethod")
+    @CalledByNative
     private IPAddress[] getIpAddresses() {
       return ipAddresses;
     }
 
-    @CalledByNative("NetworkInformation")
+    @SuppressWarnings("UnusedMethod")
+    @CalledByNative
     private ConnectionType getConnectionType() {
       return type;
     }
 
-    @CalledByNative("NetworkInformation")
+    @SuppressWarnings("UnusedMethod")
+    @CalledByNative
     private ConnectionType getUnderlyingConnectionTypeForVpn() {
       return underlyingTypeForVpn;
     }
 
-    @CalledByNative("NetworkInformation")
+    @SuppressWarnings("UnusedMethod")
+    @CalledByNative
     private long getHandle() {
       return handle;
     }
 
-    @CalledByNative("NetworkInformation")
+    @SuppressWarnings("UnusedMethod")
+    @CalledByNative
     private String getName() {
       return name;
+    }
+
+    @SuppressWarnings("UnusedMethod")
+    @CalledByNative
+    private int getSliceAsInt() {
+      return slice.code;
     }
   };
 
   /** Observer interface by which observer is notified of network changes. */
-  public static interface Observer {
+  public static abstract class Observer {
     /** Called when default network changes. */
-    public void onConnectionTypeChanged(ConnectionType newConnectionType);
+    public abstract void onConnectionTypeChanged(ConnectionType newConnectionType);
 
-    public void onNetworkConnect(NetworkInformation networkInfo);
+    public abstract void onNetworkConnect(NetworkInformation networkInfo);
 
-    public void onNetworkDisconnect(long networkHandle);
+    public abstract void onNetworkDisconnect(long networkHandle);
 
     /**
      * Called when network preference change for a (list of) connection type(s). (e.g WIFI) is
-     * |NOT_PREFERRED| or |NEUTRAL|.
+     * `NOT_PREFERRED` or `NEUTRAL`.
      *
-     * <p>note: |types| is a list of ConnectionTypes, so that all cellular types can be modified in
+     * <p>note: `types` is a list of ConnectionTypes, so that all cellular types can be modified in
      * one call.
      */
-    public void onNetworkPreference(List<ConnectionType> types, int preference);
+    public abstract void onNetworkPreference(
+        List<ConnectionType> types, @NetworkPreference int preference);
+
+    // Add default impl. for down-stream tests.
+    public String getFieldTrialsString() {
+      return "";
+    }
   }
 
   public ConnectionType getCurrentConnectionType();

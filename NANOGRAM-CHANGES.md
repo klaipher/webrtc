@@ -37,20 +37,23 @@ Format: docs/fork-records.md in klaipher/nanogram.
     non-DCHECK `ExpectationToString`, `loss_based_bwe_v2.h`'s `Config()` and two includes, and the CMake build at the
     root (`CMakeLists.txt`, `cmake/`). The OpenSSL accessor change, the timer clamp in `audio_device_buffer.cc` and
     the other include fixes are no longer differences: M159 has its own.
-  - Android: the legacy Java/OpenSL ES/AAudio audio device (`modules/audio_device/android`, wired into
-    `audio_device_impl.cc`; `kAndroidScreenAudio`/`kAndroidMergedScreenAudio` now extend `AudioLayer` in
-    `api/audio/audio_device.h`, where M159 moved the interface), iSAC (`modules/audio_coding/codecs/isac`, which
-    M159 no longer has), JVM thread tracking, the `org.webrtc` Java the app modifies (28 files held at the Telegram
-    Android versions, whole files, not mixed with M159's), 9 Android-only Java files and the generated JNI headers
-    (`nanogram/android-generated`).
+  - Android: Telegram-Android 13.4's M159 Android port. The Android Java (`sdk/android`, `rtc_base/java`) is M159's,
+    as f52456fd65 has it, plus Telegram's four crash guards (marked `// Telegram:`: `Camera2Session` capture errors,
+    `SurfaceTextureHelper.updateTexImage`, `YuvConverter.convert`, `AndroidVideoDecoder.copyI420Buffer`); the jni_zero
+    runtime (`third_party/jni_zero`, C++ and Java) and the generated JNI glue (`nanogram/android-generated`, headers and
+    Java) are Telegram-Android 13.4's. The M123-era Android pieces Telegram moved out of WebRTC for M159 are gone from
+    this tree as well: the legacy Java/OpenSL ES audio device (`modules/audio_device/android`, its `audio_device_impl`
+    wiring, the screen-audio `AudioLayer` values, JVM thread tracking, `org.webrtc.voiceengine`), iSAC and
+    `common_types.h`. The Android app carries the legacy audio device itself, as Telegram-Android does
+    (`TMessagesProj/jni/voip/legacy_adm`, `org.webrtc.voiceengine` in the app).
 - Why: a fix in shared native code has to land once and reach every app.
 - Where: see the commits since 779c4aa7 on `nanogram`.
 - Upstream: no.
 - Sync: the build-file lists (`nanogram/build-files`, `CMakeLists.txt`, `cmake/*.cmake`) are M123 lists. Before the Mac
   or Android pin moves to the M159 tree they must be regenerated from the M159 app build files (`gen_build_lists.py`);
-  the Mac and Android builds also need `WEBRTC_INCLUDE_INTERNAL_AUDIO_DEVICE` for `audio_device_impl.cc`. The Android
-  Java and JNI headers are Telegram-Android's M1xx-era files: an M159 Android port (regenerated JNI, the legacy ADM and
-  iSAC against M159's `AudioDeviceGeneric`/`AudioDecoder`) is open.
+  the Mac and Android builds also need `WEBRTC_INCLUDE_INTERNAL_AUDIO_DEVICE` for `audio_device_impl.cc`. Android
+  follows Telegram-Android's own M159 source list (`TMessagesProj/jni/voip/webrtc_sources.cmake` there). On a WebRTC
+  update take Telegram-Android's Java, jni_zero and generated glue again and re-check the four guards.
 - Behaviour jumps to test: WebRTC M123 -> M159 on every platform (call matrix: 1:1 and group calls, SRTP incl. GCM,
   H.264/H.265/VP8/VP9/AV1, data channels, reflector candidates, iOS/Mac audio devices); libsrtp 2.5.0 -> 2.8.2; abseil
   20260817.0 -> d9b93ccc; Apple Clang vs `ABSL_ATTRIBUTE_LIFETIME_BOUND`.
@@ -70,13 +73,6 @@ Format: docs/fork-records.md in klaipher/nanogram.
 ### CMake libyuv list follows the single libyuv
 - What: `cmake/libyuv.cmake` no longer names `include/libyuv/macros_msa.h` and `source/{compare,rotate,row,scale}_msa.cc`, and the remove_target_sources block for them is gone.
 - Why: libyuv 947f5326 (klaipher/libyuv, used through TG_OWT_LIBYUV_DIR by the Mac build) has no MSA files; `remove_target_sources` only marks them header-only, CMake still needs them to exist, so configure failed.
-
-### EglThread.java removed
-- What: `sdk/android/api/org/webrtc/EglThread.java` is deleted (also from `sdk/android/BUILD.gn`). M159 changed it;
-  the deletion wins.
-- Why: it imports `EglBase.EglConnection`, which the Telegram-modified `EglBase.java` (folded in with the Android Java, 8cf9fad) does not have, so Gradle compiling the srcDirs failed. The Android app never carried the class.
-- Where: `sdk/android/api/org/webrtc/`. Only `sdk/android/instrumentationtests/.../EglRendererTest.java` (not built by the app) still names it.
-- Upstream: no. Sync: if `EglBase.java` ever gets `EglConnection` back, the class can return.
 
 ### abseil archives merged into libtg_owt.a (Apple)
 - What: after `tg_owt` is built, a POST_BUILD step runs `libtool -static` over `libtg_owt.a` plus every abseil STATIC archive reachable from the target list in `cmake/libabsl.cmake`. Option `TG_OWT_MERGE_ABSEIL=OFF` skips it.

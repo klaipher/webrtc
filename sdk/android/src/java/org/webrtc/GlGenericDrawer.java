@@ -10,18 +10,13 @@
 
 package org.webrtc;
 
-import android.graphics.Bitmap;
 import android.opengl.GLES11Ext;
 import android.opengl.GLES20;
-
-import org.telegram.messenger.FileLog;
-
 import androidx.annotation.Nullable;
-
-import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
-
-import javax.microedition.khronos.opengles.GL10;
+import org.webrtc.GlShader;
+import org.webrtc.GlUtil;
+import org.webrtc.RendererCommon;
 
 /**
  * Helper class to implement an instance of RendererCommon.GlDrawer that can accept multiple input
@@ -36,20 +31,18 @@ import javax.microedition.khronos.opengles.GL10;
  * This class covers the cases for most simple shaders and generates the necessary boiler plate.
  * Advanced shaders can always implement RendererCommon.GlDrawer directly.
  */
-public class GlGenericDrawer implements RendererCommon.GlDrawer {
+class GlGenericDrawer implements RendererCommon.GlDrawer {
   /**
    * The different shader types representing different input sources. YUV here represents three
    * separate Y, U, V textures.
    */
-  private static final int OES = 0;
-  private static final int RGB = 1;
-  private static final int YUV = 2;
+  public static enum ShaderType { OES, RGB, YUV }
 
   /**
    * The shader callbacks is used to customize behavior for a GlDrawer. It provides a hook to set
    * uniform variables in the shader before a frame is drawn.
    */
-  public interface ShaderCallbacks {
+  public static interface ShaderCallbacks {
     /**
      * This callback is called when a new shader has been compiled and created. It will be called
      * for the first frame as well as when the shader type is changed. This callback can be used to
@@ -95,17 +88,15 @@ public class GlGenericDrawer implements RendererCommon.GlDrawer {
           1.0f, 1.0f, // Top right.
       });
 
-  static String createFragmentShaderString(String genericFragmentSource, int shaderType, boolean blur) {
+  static String createFragmentShaderString(String genericFragmentSource, ShaderType shaderType) {
     final StringBuilder stringBuilder = new StringBuilder();
-    if (shaderType == OES) {
+    if (shaderType == ShaderType.OES) {
       stringBuilder.append("#extension GL_OES_EGL_image_external : require\n");
     }
-    stringBuilder.append("precision highp float;\n");
-    if (!blur) {
-      stringBuilder.append("varying vec2 tc;\n");
-    }
+    stringBuilder.append("precision mediump float;\n");
+    stringBuilder.append("varying vec2 tc;\n");
 
-    if (shaderType == YUV) {
+    if (shaderType == ShaderType.YUV) {
       stringBuilder.append("uniform sampler2D y_tex;\n");
       stringBuilder.append("uniform sampler2D u_tex;\n");
       stringBuilder.append("uniform sampler2D v_tex;\n");
@@ -122,37 +113,11 @@ public class GlGenericDrawer implements RendererCommon.GlDrawer {
       stringBuilder.append("}\n");
       stringBuilder.append(genericFragmentSource);
     } else {
-      final String samplerName = shaderType == OES ? "samplerExternalOES" : "sampler2D";
+      final String samplerName = shaderType == ShaderType.OES ? "samplerExternalOES" : "sampler2D";
       stringBuilder.append("uniform ").append(samplerName).append(" tex;\n");
-      if (blur) {
-        stringBuilder.append("precision mediump float;\n")
-                .append("varying vec2 tc;\n")
-                .append("const mediump vec3 satLuminanceWeighting = vec3(0.2126, 0.7152, 0.0722);\n")
-                .append("uniform float texelWidthOffset;\n")
-                .append("uniform float texelHeightOffset;\n")
-                .append("void main(){\n")
-                .append("int rad = 3;\n")
-                .append("int diameter = 2 * rad + 1;\n")
-                .append("vec4 sampleTex = vec4(0, 0, 0, 0);\n")
-                .append("vec3 col = vec3(0, 0, 0);\n")
-                .append("float weightSum = 0.0;\n")
-                .append("for(int i = 0; i < diameter; i++) {\n")
-                .append("vec2 offset = vec2(float(i - rad) * texelWidthOffset, float(i - rad) * texelHeightOffset);\n")
-                .append("sampleTex = vec4(texture2D(tex, tc.st+offset));\n")
-                .append("float index = float(i);\n")
-                .append("float boxWeight = float(rad) + 1.0 - abs(index - float(rad));\n")
-                .append("col += sampleTex.rgb * boxWeight;\n")
-                .append("weightSum += boxWeight;\n")
-                .append("}\n")
-                .append("vec3 result = col / weightSum;\n")
-                .append("lowp float satLuminance = dot(result.rgb, satLuminanceWeighting);\n")
-                .append("lowp vec3 greyScaleColor = vec3(satLuminance);\n")
-                .append("gl_FragColor = vec4(clamp(mix(greyScaleColor, result.rgb, 1.1), 0.0, 1.0), 1.0);\n")
-                .append("}\n");
-      } else {
-        // Update the sampling function in-place.
-        stringBuilder.append(genericFragmentSource.replace("sample(", "texture2D(tex, "));
-      }
+
+      // Update the sampling function in-place.
+      stringBuilder.append(genericFragmentSource.replace("sample(", "texture2D(tex, "));
     }
 
     return stringBuilder.toString();
@@ -161,11 +126,11 @@ public class GlGenericDrawer implements RendererCommon.GlDrawer {
   private final String genericFragmentSource;
   private final String vertexShader;
   private final ShaderCallbacks shaderCallbacks;
-  @Nullable private GlShader[][] currentShader = new GlShader[3][3];
-  private int[][] inPosLocation = new int[3][3];
-  private int[][] inTcLocation = new int[3][3];
-  private int[][] texMatrixLocation = new int[3][3];
-  private int[][] texelLocation = new int[3][3];
+  @Nullable private ShaderType currentShaderType;
+  @Nullable private GlShader currentShader;
+  private int inPosLocation;
+  private int inTcLocation;
+  private int texMatrixLocation;
 
   public GlGenericDrawer(String genericFragmentSource, ShaderCallbacks shaderCallbacks) {
     this(DEFAULT_VERTEX_SHADER_STRING, genericFragmentSource, shaderCallbacks);
@@ -179,123 +144,28 @@ public class GlGenericDrawer implements RendererCommon.GlDrawer {
   }
 
   // Visible for testing.
-  GlShader createShader(int shaderType, boolean blur) {
-    return new GlShader(vertexShader, createFragmentShaderString(genericFragmentSource, shaderType, blur));
+  GlShader createShader(ShaderType shaderType) {
+    return new GlShader(
+        vertexShader, createFragmentShaderString(genericFragmentSource, shaderType));
   }
 
   /**
    * Draw an OES texture frame with specified texture transformation matrix. Required resources are
    * allocated at the first call to this function.
    */
-  private int[] renderTexture = new int[2];
-  private int[] renderFrameBuffer;
-  private float[] renderMatrix;
-
-  private int[] renderTextureWidth = new int[2];
-  private int[] renderTextureHeight = new int[2];
-  private float[] textureMatrix;
-  private float renderTextureDownscale;
-
-  private void ensureRenderTargetCreated(int originalWidth, int originalHeight, int texIndex) {
-    if (renderFrameBuffer == null) {
-      renderFrameBuffer = new int[2];
-      GLES20.glGenFramebuffers(2, renderFrameBuffer, 0);
-      GLES20.glGenTextures(2, renderTexture, 0);
-      for (int a = 0; a < renderTexture.length; a++) {
-        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, renderTexture[a]);
-        GLES20.glTexParameteri(GL10.GL_TEXTURE_2D, GL10.GL_TEXTURE_MIN_FILTER, GL10.GL_LINEAR);
-        GLES20.glTexParameteri(GL10.GL_TEXTURE_2D, GL10.GL_TEXTURE_MAG_FILTER, GL10.GL_LINEAR);
-        GLES20.glTexParameteri(GL10.GL_TEXTURE_2D, GL10.GL_TEXTURE_WRAP_S, GL10.GL_CLAMP_TO_EDGE);
-        GLES20.glTexParameteri(GL10.GL_TEXTURE_2D, GL10.GL_TEXTURE_WRAP_T, GL10.GL_CLAMP_TO_EDGE);
-      }
-      renderMatrix = new float[16];
-      android.opengl.Matrix.setIdentityM(renderMatrix, 0);
-    }
-    if (renderTextureWidth[texIndex] != originalWidth) {
-      renderTextureDownscale = Math.max(1.0f, Math.max(originalWidth, originalHeight) / 50f);
-      GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, renderTexture[texIndex]);
-      GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGBA, (int) (originalWidth / renderTextureDownscale), (int) (originalHeight / renderTextureDownscale), 0, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, null);
-      renderTextureWidth[texIndex] = originalWidth;
-      renderTextureHeight[texIndex] = originalHeight;
-    }
-  }
-  public interface TextureCallback {
-    void run(Bitmap bitmap, int rotation);
-  }
-
-  public void getRenderBufferBitmap(int baseRotation, TextureCallback callback) {
-    if (renderFrameBuffer == null || textureMatrix == null) {
-      callback.run(null, 0);
-      return;
-    }
-
-    int rotation;
-    double Ry = Math.asin(textureMatrix[2]);
-    if (Ry < Math.PI / 2 && Ry > -Math.PI / 2) {
-      rotation = (int) (-Math.atan(-textureMatrix[1] / textureMatrix[0]) / (Math.PI / 180));
-    } else {
-      rotation = baseRotation;
-    }
-
-    int viewportW = (int) (renderTextureWidth[0] / renderTextureDownscale);
-    int viewportH = (int) (renderTextureHeight[0] / renderTextureDownscale);
-    GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, renderFrameBuffer[0]);
-    GLES20.glFramebufferTexture2D(GLES20.GL_FRAMEBUFFER, GLES20.GL_COLOR_ATTACHMENT0, GLES20.GL_TEXTURE_2D, renderTexture[0], 0);
-    ByteBuffer buffer = ByteBuffer.allocateDirect(viewportW * viewportH * 4);
-    GLES20.glReadPixels(0, 0, viewportW, viewportH, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, buffer);
-    Bitmap bitmap = Bitmap.createBitmap(viewportW, viewportH, Bitmap.Config.ARGB_8888);
-    bitmap.copyPixelsFromBuffer(buffer);
-    GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0);
-    callback.run(bitmap, rotation);
-  }
-
   @Override
-  public void drawOes(int oesTextureId, int originalWidth, int originalHeight, int rotatedWidth, int rotatedHeight, float[] texMatrix, int frameWidth, int frameHeight,
-      int viewportX, int viewportY, int viewportWidth, int viewportHeight, boolean blur) {
-    if (blur) {
-      ensureRenderTargetCreated(originalWidth, originalHeight, 1);
-
-      textureMatrix = texMatrix;
-      int viewportW = (int) (originalWidth / renderTextureDownscale);
-      int viewportH = (int) (originalHeight / renderTextureDownscale);
-      GLES20.glViewport(0, 0, viewportW, viewportH);
-      prepareShader(OES, renderMatrix, rotatedWidth, rotatedHeight, frameWidth, frameHeight, viewportWidth, viewportHeight, 0);
-      GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
-      GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, oesTextureId);
-      GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, renderFrameBuffer[1]);
-      GLES20.glFramebufferTexture2D(GLES20.GL_FRAMEBUFFER, GLES20.GL_COLOR_ATTACHMENT0, GLES20.GL_TEXTURE_2D, renderTexture[1], 0);
-      GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
-      GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, 0);
-      GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0);
-
-      if (rotatedWidth != originalWidth) {
-        int temp = viewportW;
-        viewportW = viewportH;
-        viewportH = temp;
-      }
-
-      ensureRenderTargetCreated(originalWidth, originalHeight, 0);
-      prepareShader(RGB, renderMatrix, rotatedWidth != originalWidth ? viewportH : viewportW, rotatedWidth != originalWidth ? viewportW : viewportH, frameWidth, frameHeight, viewportWidth, viewportHeight, 1);
-      GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
-      GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, renderTexture[1]);
-      GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, renderFrameBuffer[0]);
-      GLES20.glFramebufferTexture2D(GLES20.GL_FRAMEBUFFER, GLES20.GL_COLOR_ATTACHMENT0, GLES20.GL_TEXTURE_2D, renderTexture[0], 0);
-      GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
-      GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0);
-
-      GLES20.glViewport(viewportX, viewportY, viewportWidth, viewportHeight);
-      prepareShader(RGB, texMatrix, rotatedWidth != originalWidth ? viewportH : viewportW, rotatedWidth != originalWidth ? viewportW : viewportH, frameWidth, frameHeight, viewportWidth, viewportHeight, 2);
-      GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
-      GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, renderTexture[0]);
-      GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
-    } else {
-      prepareShader(OES, texMatrix, rotatedWidth, rotatedHeight, frameWidth, frameHeight, viewportWidth, viewportHeight, 0);
-      GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
-      GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, oesTextureId);
-      GLES20.glViewport(viewportX, viewportY, viewportWidth, viewportHeight);
-      GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
-      GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, 0);
-    }
+  public void drawOes(int oesTextureId, float[] texMatrix, int frameWidth, int frameHeight,
+      int viewportX, int viewportY, int viewportWidth, int viewportHeight) {
+    prepareShader(
+        ShaderType.OES, texMatrix, frameWidth, frameHeight, viewportWidth, viewportHeight);
+    // Bind the texture.
+    GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
+    GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, oesTextureId);
+    // Draw the texture.
+    GLES20.glViewport(viewportX, viewportY, viewportWidth, viewportHeight);
+    GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
+    // Unbind the texture as a precaution.
+    GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, 0);
   }
 
   /**
@@ -303,14 +173,18 @@ public class GlGenericDrawer implements RendererCommon.GlDrawer {
    * are allocated at the first call to this function.
    */
   @Override
-  public void drawRgb(int textureId, int originalWidth, int originalHeight, int rotatedWidth, int rotatedHeight, float[] texMatrix, int frameWidth, int frameHeight,
-      int viewportX, int viewportY, int viewportWidth, int viewportHeight, boolean blur) {
-      prepareShader(RGB, texMatrix, rotatedWidth, rotatedHeight, frameWidth, frameHeight, viewportWidth, viewportHeight, 0);
-      GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
-      GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, textureId);
-      GLES20.glViewport(viewportX, viewportY, viewportWidth, viewportHeight);
-      GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
-      GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, 0);
+  public void drawRgb(int textureId, float[] texMatrix, int frameWidth, int frameHeight,
+      int viewportX, int viewportY, int viewportWidth, int viewportHeight) {
+    prepareShader(
+        ShaderType.RGB, texMatrix, frameWidth, frameHeight, viewportWidth, viewportHeight);
+    // Bind the texture.
+    GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
+    GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, textureId);
+    // Draw the texture.
+    GLES20.glViewport(viewportX, viewportY, viewportWidth, viewportHeight);
+    GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
+    // Unbind the texture as a precaution.
+    GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, 0);
   }
 
   /**
@@ -318,85 +192,46 @@ public class GlGenericDrawer implements RendererCommon.GlDrawer {
    * at the first call to this function.
    */
   @Override
-  public void drawYuv(int[] yuvTextures, int originalWidth, int originalHeight, int rotatedWidth, int rotatedHeight, float[] texMatrix, int frameWidth, int frameHeight,
-      int viewportX, int viewportY, int viewportWidth, int viewportHeight, boolean blur) {
-    if (blur && originalWidth > 0 && originalHeight > 0) {
-      textureMatrix = texMatrix;
-      ensureRenderTargetCreated(originalWidth, originalHeight, 1);
-
-      int viewportW = (int) (originalWidth / renderTextureDownscale);
-      int viewportH = (int) (originalHeight / renderTextureDownscale);
-
-      GLES20.glViewport(0, 0, viewportW, viewportH);
-      prepareShader(YUV, renderMatrix, rotatedWidth, rotatedHeight, frameWidth, frameHeight, viewportWidth, viewportHeight, 0);
-      for (int i = 0; i < 3; ++i) {
-        GLES20.glActiveTexture(GLES20.GL_TEXTURE0 + i);
-        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, yuvTextures[i]);
-      }
-      GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, renderFrameBuffer[1]);
-      GLES20.glFramebufferTexture2D(GLES20.GL_FRAMEBUFFER, GLES20.GL_COLOR_ATTACHMENT0, GLES20.GL_TEXTURE_2D, renderTexture[1], 0);
-      GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
-      for (int i = 0; i < 3; ++i) {
-        GLES20.glActiveTexture(GLES20.GL_TEXTURE0 + i);
-        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, 0);
-      }
-
-      GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0);
-
-      if (rotatedWidth != originalWidth) {
-        int temp = viewportW;
-        viewportW = viewportH;
-        viewportH = temp;
-      }
-
-      ensureRenderTargetCreated(originalWidth, originalHeight, 0);
-      prepareShader(RGB, renderMatrix, rotatedWidth != originalWidth ? viewportH : viewportW, rotatedWidth != originalWidth ? viewportW : viewportH, frameWidth, frameHeight, viewportWidth, viewportHeight, 1);
-      GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
-      GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, renderTexture[1]);
-      GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, renderFrameBuffer[0]);
-      GLES20.glFramebufferTexture2D(GLES20.GL_FRAMEBUFFER, GLES20.GL_COLOR_ATTACHMENT0, GLES20.GL_TEXTURE_2D, renderTexture[0], 0);
-      GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
-      GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0);
-
-      GLES20.glViewport(viewportX, viewportY, viewportWidth, viewportHeight);
-      prepareShader(RGB, texMatrix, rotatedWidth != originalWidth ? viewportH : viewportW, rotatedWidth != originalWidth ? viewportW : viewportH, frameWidth, frameHeight, viewportWidth, viewportHeight, 2);
-      GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
-      GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, renderTexture[0]);
-      GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
-    } else {
-      prepareShader(YUV, texMatrix, rotatedWidth, rotatedHeight, frameWidth, frameHeight, viewportWidth, viewportHeight, 0);
-      for (int i = 0; i < 3; ++i) {
-        GLES20.glActiveTexture(GLES20.GL_TEXTURE0 + i);
-        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, yuvTextures[i]);
-      }
-      GLES20.glViewport(viewportX, viewportY, viewportWidth, viewportHeight);
-      GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
-      for (int i = 0; i < 3; ++i) {
-        GLES20.glActiveTexture(GLES20.GL_TEXTURE0 + i);
-        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, 0);
-      }
+  public void drawYuv(int[] yuvTextures, float[] texMatrix, int frameWidth, int frameHeight,
+      int viewportX, int viewportY, int viewportWidth, int viewportHeight) {
+    prepareShader(
+        ShaderType.YUV, texMatrix, frameWidth, frameHeight, viewportWidth, viewportHeight);
+    // Bind the textures.
+    for (int i = 0; i < 3; ++i) {
+      GLES20.glActiveTexture(GLES20.GL_TEXTURE0 + i);
+      GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, yuvTextures[i]);
+    }
+    // Draw the textures.
+    GLES20.glViewport(viewportX, viewportY, viewportWidth, viewportHeight);
+    GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
+    // Unbind the textures as a precaution.
+    for (int i = 0; i < 3; ++i) {
+      GLES20.glActiveTexture(GLES20.GL_TEXTURE0 + i);
+      GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, 0);
     }
   }
 
-  private void prepareShader(int shaderType, float[] texMatrix, int texWidth, int texHeight, int frameWidth,
-      int frameHeight, int viewportWidth, int viewportHeight, int blurPass) {
+  private void prepareShader(ShaderType shaderType, float[] texMatrix, int frameWidth,
+      int frameHeight, int viewportWidth, int viewportHeight) {
     final GlShader shader;
-
-    boolean blur = blurPass != 0;
-    if (currentShader[shaderType][blurPass] != null) {
-      shader = currentShader[shaderType][blurPass];
+    if (shaderType.equals(currentShaderType)) {
+      // Same shader type as before, reuse exising shader.
+      shader = currentShader;
     } else {
-      try {
-        shader = createShader(shaderType, blur);
-      } catch (Exception e) {
-        FileLog.e(e);
-        return;
+      // Allocate new shader.
+      currentShaderType = null;
+      if (currentShader != null) {
+        currentShader.release();
+        currentShader = null;
       }
-      currentShader[shaderType][blurPass] = shader;
+
+      shader = createShader(shaderType);
+      currentShaderType = shaderType;
+      currentShader = shader;
 
       shader.useProgram();
       // Set input texture units.
-      if (shaderType == YUV) {
+      if (shaderType == ShaderType.YUV) {
         GLES20.glUniform1i(shader.getUniformLocation("y_tex"), 0);
         GLES20.glUniform1i(shader.getUniformLocation("u_tex"), 1);
         GLES20.glUniform1i(shader.getUniformLocation("v_tex"), 2);
@@ -406,38 +241,32 @@ public class GlGenericDrawer implements RendererCommon.GlDrawer {
 
       GlUtil.checkNoGLES2Error("Create shader");
       shaderCallbacks.onNewShader(shader);
-      if (blur) {
-        texelLocation[shaderType][0] = shader.getUniformLocation("texelWidthOffset");
-        texelLocation[shaderType][1] = shader.getUniformLocation("texelHeightOffset");
-      }
-      texMatrixLocation[shaderType][blurPass] = shader.getUniformLocation(TEXTURE_MATRIX_NAME);
-      inPosLocation[shaderType][blurPass] = shader.getAttribLocation(INPUT_VERTEX_COORDINATE_NAME);
-      inTcLocation[shaderType][blurPass] = shader.getAttribLocation(INPUT_TEXTURE_COORDINATE_NAME);
+      texMatrixLocation = shader.getUniformLocation(TEXTURE_MATRIX_NAME);
+      inPosLocation = shader.getAttribLocation(INPUT_VERTEX_COORDINATE_NAME);
+      inTcLocation = shader.getAttribLocation(INPUT_TEXTURE_COORDINATE_NAME);
     }
 
     shader.useProgram();
 
-    if (blur) {
-      GLES20.glUniform1f(texelLocation[shaderType][0], blurPass == 1 ? 1.0f / texWidth : 0);
-      GLES20.glUniform1f(texelLocation[shaderType][1], blurPass == 2 ? 1.0f / texHeight : 0);
-    }
-
     // Upload the vertex coordinates.
-    GLES20.glEnableVertexAttribArray(inPosLocation[shaderType][blurPass]);
-    GLES20.glVertexAttribPointer(inPosLocation[shaderType][blurPass], /* size= */ 2,
-            /* type= */ GLES20.GL_FLOAT, /* normalized= */ false, /* stride= */ 0,
-            FULL_RECTANGLE_BUFFER);
+    GLES20.glEnableVertexAttribArray(inPosLocation);
+    GLES20.glVertexAttribPointer(inPosLocation, /* size= */ 2,
+        /* type= */ GLES20.GL_FLOAT, /* normalized= */ false, /* stride= */ 0,
+        FULL_RECTANGLE_BUFFER);
 
     // Upload the texture coordinates.
-    GLES20.glEnableVertexAttribArray(inTcLocation[shaderType][blurPass]);
-    GLES20.glVertexAttribPointer(inTcLocation[shaderType][blurPass], /* size= */ 2,
-            /* type= */ GLES20.GL_FLOAT, /* normalized= */ false, /* stride= */ 0,
-            FULL_RECTANGLE_TEXTURE_BUFFER);
+    GLES20.glEnableVertexAttribArray(inTcLocation);
+    GLES20.glVertexAttribPointer(inTcLocation, /* size= */ 2,
+        /* type= */ GLES20.GL_FLOAT, /* normalized= */ false, /* stride= */ 0,
+        FULL_RECTANGLE_TEXTURE_BUFFER);
 
     // Upload the texture transformation matrix.
-    GLES20.glUniformMatrix4fv(texMatrixLocation[shaderType][blurPass], 1 /* count= */, false /* transpose= */, texMatrix, 0 /* offset= */);
+    GLES20.glUniformMatrix4fv(
+        texMatrixLocation, 1 /* count= */, false /* transpose= */, texMatrix, 0 /* offset= */);
+
     // Do custom per-frame shader preparation.
-    shaderCallbacks.onPrepareShader(shader, texMatrix, frameWidth, frameHeight, viewportWidth, viewportHeight);
+    shaderCallbacks.onPrepareShader(
+        shader, texMatrix, frameWidth, frameHeight, viewportWidth, viewportHeight);
     GlUtil.checkNoGLES2Error("Prepare shader");
   }
 
@@ -446,17 +275,10 @@ public class GlGenericDrawer implements RendererCommon.GlDrawer {
    */
   @Override
   public void release() {
-    for (int a = 0; a < currentShader.length; a++) {
-      for (int b = 0; b < currentShader[a].length; b++) {
-        if (currentShader[a][b] != null) {
-          currentShader[a][b].release();
-          currentShader[a][b] = null;
-        }
-      }
-    }
-    if (renderFrameBuffer != null) {
-      GLES20.glDeleteFramebuffers(2, renderFrameBuffer, 0);
-      GLES20.glDeleteTextures(2, renderTexture, 0);
+    if (currentShader != null) {
+      currentShader.release();
+      currentShader = null;
+      currentShaderType = null;
     }
   }
 }
