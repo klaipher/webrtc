@@ -17,6 +17,7 @@
 #include "api/array_view.h"
 #include "modules/audio_coding/codecs/opus/audio_coder_opus_common.h"
 #include "rtc_base/checks.h"
+#include "rtc_base/experiments/field_trial_parser.h"
 #include "system_wrappers/include/field_trial.h"
 
 namespace webrtc {
@@ -32,6 +33,16 @@ AudioDecoderOpusImpl::AudioDecoderOpusImpl(size_t num_channels,
       WebRtcOpus_DecoderCreate(&dec_state_, channels_, sample_rate_hz_);
   RTC_DCHECK(error == 0);
   WebRtcOpus_DecoderInit(dec_state_);
+  if (generate_plc_) {
+    // NANOGRAM PATCH: WebRTC-Audio-OpusGeneratePlc/Enabled,complexity:N/ sets the decoder complexity, so the
+    // concealment NetEq asks for (GeneratePlc) can be libopus's deep PLC (N >= 5). Absent or 0: unchanged.
+    FieldTrialParameter<int> complexity("complexity", 0);
+    ParseFieldTrial({&complexity},
+                    field_trial::FindFullName("WebRTC-Audio-OpusGeneratePlc"));
+    if (complexity.Get() > 0) {
+      WebRtcOpus_DecoderSetComplexity(dec_state_, complexity.Get());
+    }
+  }
 }
 
 AudioDecoderOpusImpl::~AudioDecoderOpusImpl() {

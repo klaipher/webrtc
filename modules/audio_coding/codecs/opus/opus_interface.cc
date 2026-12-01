@@ -466,6 +466,13 @@ int32_t WebRtcOpus_GetInDtx(OpusEncInst* inst) {
   return -1;
 }
 
+int16_t WebRtcOpus_DecoderSetComplexity(OpusDecInst* inst, int32_t complexity) {
+  if (inst == NULL || inst->decoder == NULL) {
+    return -1;
+  }
+  return opus_decoder_ctl(inst->decoder, OPUS_SET_COMPLEXITY(complexity)) == OPUS_OK ? 0 : -1;
+}
+
 int16_t WebRtcOpus_DecoderCreate(OpusDecInst** inst,
                                  size_t channels,
                                  int sample_rate_hz) {

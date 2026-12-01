@@ -7,6 +7,7 @@ moved under their date when the app repositories pin them.
 
 ## Unreleased
 
+- Opus decoder complexity from `WebRTC-Audio-OpusGeneratePlc/Enabled,complexity:N/` (`AudioDecoderOpusImpl`, new `WebRtcOpus_DecoderSetComplexity`), so the concealment NetEq asks for can be libopus's deep PLC (N >= 5). tgcalls sets complexity 5 for 1:1 calls (owner-approved 2026-12-01). Absent or 0: unchanged.
 - jni_zero/scoped_java_ref.h includes <iterator> (std::input_iterator_tag did not compile on its own with the NDK 30 libc++; found by the syntax-only check of the carried third_party files).
 - macOS CMake builds `rtc_base/boringssl_certificate.cc` and `boringssl_identity.cc` (the iOS and Android lists already had them). The Mac moves from OpenSSL to the shared BoringSSL headers (`TG_OWT_OPENSSL_INCLUDE_PATH`); with BoringSSL `ssl_identity.cc`, `ssl_certificate.cc` and `openssl_stream_adapter.cc` use `BoringSSLIdentity` and `BoringSSLCertificate`, so without these two files the Mac link fails. `nanogram/build-files/mac-cmake.txt` regenerated (1,462 to 1,464 sources). Not built. `build-files/common-all-three.txt` is regenerated (1,113 to 1,115 files compiled by all three; the platform-only counts are unchanged).
 - Records: libyuv is named as klaipher/libyuv `nanogram` 947f5326 (upstream 0b8dd231 minus the Bazel files), not 'the official 0b8dd231'; the behaviour-jump list now names the Mac items (reflector ports under 1024, TGCALLS seams, H.264 decoder gate, FFmpeg 7+ pts fix).

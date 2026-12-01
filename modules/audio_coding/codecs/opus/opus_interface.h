@@ -356,6 +356,10 @@ int32_t WebRtcOpus_GetInDtx(OpusEncInst* inst);
  */
 int16_t WebRtcOpus_SetForceChannels(OpusEncInst* inst, size_t num_channels);
 
+// NANOGRAM PATCH: sets the decoder complexity. libopus runs its deep PLC (when built with ENABLE_DEEP_PLC) at 5 and
+// above, and its OSCE speech enhancement (when built with it) at 6 and above. Returns 0 on success, -1 otherwise.
+int16_t WebRtcOpus_DecoderSetComplexity(OpusDecInst* inst, int32_t complexity);
+
 int16_t WebRtcOpus_DecoderCreate(OpusDecInst** inst,
                                  size_t channels,
                                  int sample_rate_hz);

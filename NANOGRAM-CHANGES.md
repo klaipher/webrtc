@@ -71,3 +71,10 @@ Format: docs/fork-records.md in klaipher/nanogram.
 - What: `third_party/libevent` is deleted; `nanogram/build-files/*.txt` and `BUILD-FILES.md` are regenerated from the integrated app build files.
 - Why: Android moved to the stdlib task queue, iOS never compiled libevent and the Mac never had it, so no app builds it. The lists were stale (libevent, `default_task_queue_factory_libevent.cc`, AVX2 and pffft/rnnoise lines).
 - Upstream: no. Sync: re-run `gen_build_lists.py` as described in BUILD-FILES.md.
+
+### Opus decoder complexity from WebRTC-Audio-OpusGeneratePlc
+- What: with `WebRTC-Audio-OpusGeneratePlc/Enabled,complexity:N/`, `AudioDecoderOpusImpl` sets the Opus decoder complexity to N (new `WebRtcOpus_DecoderSetComplexity`). At N >= 5 libopus conceals lost packets with its deep PLC (when built with it, as nanogram-deps' libopus is). Without the parameter, or with 0, nothing changes.
+- Where: `modules/audio_coding/codecs/opus/audio_decoder_opus.cc`, `opus_interface.{h,cc}`.
+- Why: tgcalls turns it on for 1:1 calls (`AudioLossPolicy.h`): at 15% loss PESQ 2.34 -> 2.97 on 14.0.0 in the CLI testbench, host CPU within noise. Stock M123 has no way to raise the decoder complexity, so GeneratePlc alone gives libopus's classic PLC.
+- Upstream: no. Telegram's M159 fork passes the neural weights in an `AudioDecoderOpus::Config::dnn_weights` (TGCALLS PATCH: Opus DRED). Sync: on a move to M159 use their config and keep complexity 5 for the concealment.
+
