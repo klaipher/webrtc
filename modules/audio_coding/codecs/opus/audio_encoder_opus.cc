@@ -694,7 +694,15 @@ bool AudioEncoderOpusImpl::RecreateEncoderInstance() {
                         << ": no DRED";
     dred_duration_10ms = 0;
   }
-  RTC_CHECK_EQ(WebRtcOpus_SetDredDuration(inst_, dred_duration_10ms), 0);
+  // NANOGRAM PATCH: a libopus built without DRED (OPUS_DRED=OFF, the shared options of all three apps) answers
+  // OPUS_UNIMPLEMENTED to every OPUS_SET_DRED_DURATION, 0 included, so the unconditional CHECK aborted every encoder
+  // (every call). The instance was just created above, so DRED is already off; it is asked for only when wanted.
+  if (dred_duration_10ms > 0 &&
+      WebRtcOpus_SetDredDuration(inst_, dred_duration_10ms) != 0) {
+    RTC_LOG(LS_WARNING)
+        << "Opus encoder: DRED requested but this libopus has no DRED: no DRED";
+    dred_duration_10ms = 0;
+  }
   if (dred_duration_10ms > 0) {
     RTC_LOG(LS_INFO) << "Opus encoder with DRED: "
                      << config_.dred_duration_10ms * 10 << " ms, loss figure "

@@ -98,3 +98,12 @@ Format: docs/fork-records.md in klaipher/nanogram.
   with weights), so 1:1 calls would otherwise get libopus's classic PLC.
 - Upstream: no. Sync: keep it after the DRED block; drop it if Telegram's decoder ever raises the complexity for
   GeneratePlc on its own.
+
+### Opus DRED only when asked for (2026-12-02)
+- What: `modules/audio_coding/codecs/opus/audio_encoder_opus.cc`, `RecreateEncoderInstance`: `WebRtcOpus_SetDredDuration`
+  runs only for a positive duration, and a refusal logs and leaves DRED off instead of `RTC_CHECK`.
+- Why: Telegram's `TGCALLS PATCH: Opus DRED` checks the call unconditionally; all three apps build libopus with
+  OPUS_DRED=OFF, which answers OPUS_UNIMPLEMENTED to every `OPUS_SET_DRED_DURATION`, so every encoder (every call)
+  aborted.
+- Upstream: Telegram builds libopus with DRED, so the check holds there. Sync: keep the guard while any app builds
+  libopus without DRED.
