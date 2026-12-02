@@ -27,7 +27,8 @@ def cmake_blocks():
     files = [os.path.join(ROOT, 'CMakeLists.txt')] + sorted(glob.glob(os.path.join(ROOT, 'cmake', '*.cmake')))
     bases = {'${webrtc_loc}': '', '${libsdkmacos_loc}': 'sdk/objc', '${libpffft_loc}': 'third_party/pffft/src',
              '${librnnoise_loc}': 'third_party/rnnoise/src', '${libsrtp_loc}': 'third_party/libsrtp',
-             '${libcrc32c_loc}': 'third_party/crc32c/src', '${third_party_loc}': 'third_party'}
+             '${libcrc32c_loc}': 'third_party/crc32c/src', '${libsframe_loc}': 'third_party/sframe/src',
+             '${third_party_loc}': 'third_party'}
     out = []
     for f in files:
         s = open(f).read()
@@ -58,11 +59,11 @@ def android_entries(path):
 def ios_entries(path):
     out = []
     text = open(path).read()
-    # ["webrtc/some/dir/" + path for path in [ "a.cc", "b.cc" ]]
-    comp = re.compile(r'\[\s*"([^"]+)"\s*\+\s*path\s*for\s*path\s*in\s*\[(.*?)\]\s*\]', re.S)
+    # ["webrtc/some/dir/" + path for path in [ "a.cc", "b.cc" ]] (any loop variable name)
+    comp = re.compile(r'\[\s*"([^"]+)"\s*\+\s*(\w+)\s*for\s*\2\s*in\s*\[(.*?)\]\s*\]', re.S)
     for m in comp.finditer(text):
         prefix = m.group(1)
-        for lit in re.findall(r'"([A-Za-z0-9_./+-]+)"', m.group(2)):
+        for lit in re.findall(r'"([A-Za-z0-9_./+-]+)"', m.group(3)):
             p = prefix + lit
             out.append(p[len('webrtc/'):] if p.startswith('webrtc/') else p)
     text = comp.sub('', text)

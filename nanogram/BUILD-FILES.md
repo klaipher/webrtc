@@ -15,11 +15,15 @@ libyuv, system libraries) are printed to stderr by the script and are not listed
 
 | Platform | Build file | Sources | List |
 |---|---|---|---|
-| macOS | `CMakeLists.txt` + `cmake/*.cmake` (this repository) | 1,464 | `build-files/mac-cmake.txt` |
-| Android | `TMessagesProj/jni/voip/CMakeLists.txt` (app) | 1,343 | `build-files/android-cmake.txt` |
-| iOS | `third-party/webrtc/BUILD` (app) | 1,288 | `build-files/ios-bazel.txt` |
+| macOS | `CMakeLists.txt` + `cmake/*.cmake` (this repository) | 1,424 (M159) | `build-files/mac-cmake.txt` |
+| Android | `TMessagesProj/jni/voip/CMakeLists.txt` (app) | 1,343 (M123 list) | `build-files/android-cmake.txt` |
+| iOS | `third-party/webrtc/BUILD` (app) | 1,288 (M123 list; the 13.5 M159 BUILD names 1,252) | `build-files/ios-bazel.txt` |
 
-1,115 files are compiled by all three (`build-files/common-all-three.txt`). The platform-only parts:
+The macOS list is M159's (regenerated from the M159 CMake lists). The iOS and Android lists in `build-files/`, the
+common file and the counts below are still the M123 ones; regenerate them (and `common-all-three.txt`, the files in
+all three lists) once Android's M159 list is in this form.
+
+1,115 files are compiled by all three (`build-files/common-all-three.txt`, M123). The platform-only parts (M123):
 
 - **iOS only (9)**: UIKit/Metal views and `UIDevice` helpers under `sdk/objc` (7), and the two
   `api/task_queue/default_task_queue_factory_*libevent*.cc` files the iOS BUILD names (the iOS build uses the GCD task queue).

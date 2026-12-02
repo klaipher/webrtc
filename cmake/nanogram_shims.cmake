@@ -2,7 +2,8 @@
 #
 # The sources of this repository keep the include paths of the Bazel/GN build
 # (third_party/ffmpeg/libavcodec/avcodec.h, third_party/openh264/src/codec/api/wels/*.h,
-# third_party/opus/src/include/opus.h, third_party/libyuv/include/libyuv/*.h). The CMake build
+# third_party/opus/src/include/opus.h, third_party/libvpx/source/libvpx/vpx/*.h,
+# third_party/libyuv/include/libyuv/*.h). The CMake build
 # gets those libraries from directories chosen by the caller (TG_OWT_*_INCLUDE_PATH,
 # TG_OWT_LIBYUV_DIR), so it exposes them under the expected prefix through symbolic links in
 # the build tree (never in the source tree), which libwebrtcbuild puts on the include path.
@@ -25,6 +26,8 @@ function(nanogram_make_include_shims)
     nanogram_shim_link("${TG_OWT_OPENH264_INCLUDE_PATH}" third_party/openh264/src/codec/api)
     # third_party/opus/src/include/opus.h: the include path holds opus.h
     nanogram_shim_link("${TG_OWT_OPUS_INCLUDE_PATH}" third_party/opus/src/include)
+    # third_party/libvpx/source/libvpx/vpx/vp8cx.h (M159; M123 included <vpx/...>): the include path holds vpx/
+    nanogram_shim_link("${TG_OWT_LIBVPX_INCLUDE_PATH}" third_party/libvpx/source/libvpx)
     # third_party/libyuv/include/libyuv/*.h
     nanogram_shim_link("${TG_OWT_LIBYUV_DIR}" third_party/libyuv)
 endfunction()

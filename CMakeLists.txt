@@ -157,6 +157,9 @@ link_libsrtp(tg_owt)
 link_libvpx(tg_owt)
 link_crc32c(tg_owt)
 link_dl(tg_owt)
+# Nanogram: M159's modules/sframe needs Cisco's SFrame library (cmake/libsframe.cmake, an OBJECT library, so its
+# objects end up in libtg_owt.a as libsrtp's and crc32c's do).
+target_link_libraries(tg_owt PRIVATE tg_owt::libsframe)
 
 if (TG_OWT_BUILD_AUDIO_BACKENDS AND (UNIX AND NOT APPLE))
     link_libalsa(tg_owt)
@@ -227,10 +230,12 @@ PRIVATE
     rtc_base/callback_list.h
     rtc_base/crc32.cc
     rtc_base/crc32.h
-    rtc_base/crypt_string.cc
-    rtc_base/crypt_string.h
+    rtc_base/crypto_random.cc
+    rtc_base/crypto_random.h
     rtc_base/checks.cc
     rtc_base/checks.h
+    rtc_base/clock_aligner.cc
+    rtc_base/clock_aligner.h
     rtc_base/data_rate_limiter.cc
     rtc_base/data_rate_limiter.h
     rtc_base/dscp.h
@@ -238,12 +243,10 @@ PRIVATE
     rtc_base/file_rotating_stream.h
     rtc_base/frequency_tracker.cc
     rtc_base/frequency_tracker.h
-    rtc_base/helpers.cc
-    rtc_base/helpers.h
-    rtc_base/http_common.cc
-    rtc_base/http_common.h
     rtc_base/ip_address.cc
     rtc_base/ip_address.h
+    rtc_base/log_sinks.cc
+    rtc_base/log_sinks.h
     rtc_base/logging.cc
     rtc_base/logging.h
     rtc_base/mdns_responder_interface.h
@@ -271,6 +274,8 @@ PRIVATE
     rtc_base/network_constants.h
     rtc_base/network_monitor.cc
     rtc_base/network_monitor.h
+    rtc_base/network_monitor_factory.cc
+    rtc_base/network_monitor_factory.h
     rtc_base/network_route.h
     rtc_base/null_socket_server.cc
     rtc_base/null_socket_server.h
@@ -303,8 +308,6 @@ PRIVATE
     rtc_base/openssl_utility.h
     rtc_base/physical_socket_server.cc
     rtc_base/physical_socket_server.h
-    rtc_base/proxy_info.cc
-    rtc_base/proxy_info.h
     rtc_base/rtc_certificate.cc
     rtc_base/rtc_certificate.h
     rtc_base/rtc_certificate_generator.cc
@@ -372,9 +375,13 @@ PRIVATE
     rtc_base/rate_statistics.h
     rtc_base/rate_tracker.cc
     rtc_base/rate_tracker.h
+    rtc_base/ref_counter.cc
+    rtc_base/ref_counter.h
     rtc_base/swap_queue.h
     rtc_base/timestamp_aligner.cc
     rtc_base/timestamp_aligner.h
+    rtc_base/trace_categories.cc
+    rtc_base/trace_categories.h
     rtc_base/trace_event.h
     rtc_base/zero_memory.cc
     rtc_base/zero_memory.h
@@ -392,7 +399,6 @@ PRIVATE
     rtc_base/containers/flat_set.h
     rtc_base/containers/flat_tree.cc
     rtc_base/containers/flat_tree.h
-    rtc_base/containers/identity.h
     rtc_base/containers/invoke.h
     rtc_base/containers/move_only_int.h
     rtc_base/win/scoped_com_initializer.cc
@@ -410,25 +416,27 @@ PRIVATE
     rtc_base/strings/string_builder.h
     rtc_base/strings/string_format.cc
     rtc_base/strings/string_format.h
-    rtc_base/experiments/bandwidth_quality_scaler_settings.cc
-    rtc_base/experiments/bandwidth_quality_scaler_settings.h
     rtc_base/experiments/encoder_info_settings.cc
     rtc_base/experiments/encoder_info_settings.h
+    rtc_base/experiments/encoder_speed_experiment.cc
+    rtc_base/experiments/encoder_speed_experiment.h
     rtc_base/experiments/alr_experiment.cc
     rtc_base/experiments/balanced_degradation_settings.cc
-    rtc_base/experiments/cpu_speed_experiment.cc
+    rtc_base/experiments/corruption_detection_frame_selector_settings.cc
+    rtc_base/experiments/corruption_detection_frame_selector_settings.h
     rtc_base/experiments/field_trial_list.cc
     rtc_base/experiments/field_trial_parser.cc
     rtc_base/experiments/field_trial_units.cc
     rtc_base/experiments/keyframe_interval_settings.cc
     rtc_base/experiments/min_video_bitrate_experiment.cc
     rtc_base/experiments/normalize_simulcast_size_experiment.cc
-    rtc_base/experiments/quality_rampup_experiment.cc
     rtc_base/experiments/quality_scaler_settings.cc
     rtc_base/experiments/quality_scaling_experiment.cc
     rtc_base/experiments/rate_control_settings.cc
-    rtc_base/experiments/rtt_mult_experiment.cc
-    rtc_base/experiments/stable_target_rate_experiment.cc
+    rtc_base/experiments/retransmit_flushed_packets_settings.cc
+    rtc_base/experiments/retransmit_flushed_packets_settings.h
+    rtc_base/experiments/rfc8888_congestion_control_feedback_experiment.cc
+    rtc_base/experiments/rfc8888_congestion_control_feedback_experiment.h
     rtc_base/experiments/struct_parameters_parser.cc
     rtc_base/numerics/event_based_exponential_moving_average.cc
     rtc_base/numerics/event_rate_counter.cc
@@ -439,7 +447,6 @@ PRIVATE
     rtc_base/numerics/sample_stats.cc
     api/numerics/samples_stats_counter.cc
     api/numerics/samples_stats_counter.h
-    rtc_base/strings/audio_format_to_string.cc
     rtc_base/strings/string_builder.cc
     rtc_base/synchronization/mutex.h
     rtc_base/synchronization/yield.cc
@@ -454,9 +461,10 @@ PRIVATE
     rtc_base/system/gcd_helpers.h
     rtc_base/system/gcd_helpers.m
     rtc_base/system/no_cfi_icall.h
+    rtc_base/system/system_time.cc
+    rtc_base/system/system_time.h
     rtc_base/system_time.cc
     rtc_base/system_time.h
-    rtc_base/task_queue.cc
     rtc_base/task_queue_gcd.cc
     rtc_base/task_queue_gcd.h
     rtc_base/task_queue_stdlib.cc
@@ -470,12 +478,16 @@ PRIVATE
     rtc_base/mac_ifaddrs_converter.cc
     rtc_base/task_utils/repeating_task.cc
     rtc_base/task_utils/repeating_task.h
-    rtc_base/third_party/base64/base64.cc
-    rtc_base/third_party/sigslot/sigslot.cc
+    rtc_base/text2pcap.cc
+    rtc_base/text2pcap.h
+    rtc_base/base64.cc
+    rtc_base/base64.h
     api/adaptation/resource.cc
     api/adaptation/resource.h
     api/audio/audio_frame.cc
     api/audio/channel_layout.cc
+    api/audio/create_audio_device_module.cc
+    api/audio/create_audio_device_module.h
     api/audio/echo_canceller3_config.cc
     api/audio/echo_canceller3_factory.cc
     api/audio_codecs/L16/audio_decoder_L16.cc
@@ -490,8 +502,6 @@ PRIVATE
     api/audio_codecs/g711/audio_encoder_g711.cc
     api/audio_codecs/g722/audio_decoder_g722.cc
     api/audio_codecs/g722/audio_encoder_g722.cc
-    api/audio_codecs/ilbc/audio_decoder_ilbc.cc
-    api/audio_codecs/ilbc/audio_encoder_ilbc.cc
     api/audio_codecs/opus/audio_decoder_multi_channel_opus.cc
     api/audio_codecs/opus/audio_decoder_opus.cc
     api/audio_codecs/opus/audio_encoder_multi_channel_opus.cc
@@ -503,14 +513,22 @@ PRIVATE
     api/environment/environment.h
     api/environment/environment_factory.cc
     api/environment/environment_factory.h
+    api/environment/force_test_environment.cc
+    api/environment/force_test_environment.h
+    api/environment/deprecated_global_field_trials.cc
+    api/environment/deprecated_global_field_trials.h
     api/async_dns_resolver.h
     api/audio_options.cc
     api/call/transport.cc
     api/stats/attribute.h
     api/candidate.cc
+    api/create_modular_peer_connection_factory.cc
+    api/create_modular_peer_connection_factory.h
     api/create_peerconnection_factory.cc
     api/crypto/crypto_options.cc
     api/data_channel_interface.cc
+    api/datagram_connection_factory.cc
+    api/datagram_connection_factory.h
     api/dtls_transport_interface.cc
     api/enable_media.cc
     api/enable_media.h
@@ -523,6 +541,10 @@ PRIVATE
     api/field_trials_registry.h
     api/frame_transformer_factory.cc
     api/frame_transformer_factory.h
+    api/frame_transformer_interface.cc
+    api/frame_transformer_interface.h
+    api/ice_server_parsing.cc
+    api/ice_server_parsing.h
     api/ice_transport_factory.cc
     api/jsep.cc
     api/jsep_ice_candidate.cc
@@ -537,9 +559,10 @@ PRIVATE
     api/neteq/neteq.cc
     api/neteq/tick_timer.cc
     api/peer_connection_interface.cc
+    api/priority.cc
+    api/priority.h
     api/ref_count.h
     api/rtc_error.cc
-    api/rtc_event_log/rtc_event.cc
     api/rtc_event_log/rtc_event_log.cc
     api/rtc_event_log/rtc_event_log_factory.cc
     api/rtc_event_log_output_file.cc
@@ -550,7 +573,6 @@ PRIVATE
     api/rtp_sender_interface.cc
     api/rtp_transceiver_interface.cc
     api/sctp_transport_interface.cc
-    api/webrtc_key_value_config.h
     api/task_queue/default_task_queue_factory.h
     api/task_queue/default_task_queue_factory_gcd.cc
     api/task_queue/default_task_queue_factory_stdlib.cc
@@ -560,13 +582,14 @@ PRIVATE
     api/task_queue/task_queue_base.cc
     api/transport/bandwidth_estimation_settings.h
     api/transport/bitrate_settings.cc
-    api/transport/field_trial_based_config.cc
     api/transport/goog_cc_factory.cc
     api/transport/network_types.cc
     api/transport/stun.cc
     api/transport/rtp/dependency_descriptor.cc
     api/transport/rtp/dependency_descriptor.h
     api/transport/rtp/rtp_source.h
+    api/transport/rtp/corruption_detection_message.cc
+    api/transport/rtp/corruption_detection_message.h
     call/adaptation/adaptation_constraint.cc
     call/adaptation/adaptation_constraint.h
     call/adaptation/broadcast_resource_listener.cc
@@ -599,6 +622,16 @@ PRIVATE
     api/units/timestamp.cc
     api/video/builtin_video_bitrate_allocator_factory.cc
     api/video/color_space.cc
+    api/video/corruption_detection/corruption_detection_settings_generator.cc
+    api/video/corruption_detection/corruption_detection_settings_generator.h
+    api/video/corruption_detection/frame_instrumentation_data.cc
+    api/video/corruption_detection/frame_instrumentation_data.h
+    api/video/corruption_detection/frame_instrumentation_data_reader.cc
+    api/video/corruption_detection/frame_instrumentation_data_reader.h
+    api/video/corruption_detection/frame_instrumentation_evaluation.cc
+    api/video/corruption_detection/frame_instrumentation_evaluation.h
+    api/video/corruption_detection/frame_instrumentation_generator_factory.cc
+    api/video/corruption_detection/frame_instrumentation_generator_factory.h
     api/video/encoded_frame.cc
     api/video/encoded_image.cc
     api/video/hdr_metadata.cc
@@ -636,6 +669,8 @@ PRIVATE
     api/video_codecs/av1_profile.h
     api/video_codecs/builtin_video_decoder_factory.cc
     api/video_codecs/builtin_video_encoder_factory.cc
+    api/video_codecs/encoder_speed_controller.cc
+    api/video_codecs/encoder_speed_controller.h
     api/video_codecs/h264_profile_level_id.cc
     api/video_codecs/h264_profile_level_id.h
     api/video_codecs/h265_profile_tier_level.cc
@@ -646,6 +681,8 @@ PRIVATE
     api/video_codecs/scalability_mode_helper.cc
     api/video_codecs/scalability_mode_helper.h
     api/video_codecs/sdp_video_format.cc
+    api/video_codecs/simple_encoder_wrapper.cc
+    api/video_codecs/simple_encoder_wrapper.h
     api/video_codecs/simulcast_stream.cc
     api/video_codecs/simulcast_stream.h
     api/video_codecs/video_codec.cc
@@ -657,6 +694,10 @@ PRIVATE
     api/video_codecs/video_decoder_factory_template_open_h264_adapter.h
     api/video_codecs/video_decoder_software_fallback_wrapper.cc
     api/video_codecs/video_encoder.cc
+    api/video_codecs/video_encoder_builders.cc
+    api/video_codecs/video_encoder_builders.h
+    api/video_codecs/video_encoder_factory.cc
+    api/video_codecs/video_encoder_factory.h
     api/video_codecs/video_encoder_factory_template.h
     api/video_codecs/video_encoder_factory_template_libaom_av1_adapter.h
     api/video_codecs/video_encoder_factory_template_libvpx_vp8_adapter.h
@@ -671,15 +712,18 @@ PRIVATE
     pc/channel.cc
     pc/channel.h
     pc/channel_interface.h
+    pc/codec_vendor.cc
+    pc/codec_vendor.h
+    pc/congestion_control_feedback_block.cc
+    pc/congestion_control_feedback_block.h
+    pc/congestion_control_feedback_report.cc
+    pc/congestion_control_feedback_report.h
     pc/dtls_srtp_transport.cc
     pc/dtls_srtp_transport.h
     pc/dtls_transport.cc
     pc/dtls_transport.h
-    pc/external_hmac.cc
-    pc/external_hmac.h
     pc/ice_transport.cc
     pc/ice_transport.h
-    pc/jsep_ice_candidate.cc
     pc/jsep_transport.cc
     pc/jsep_transport.h
     pc/jsep_transport_collection.cc
@@ -687,6 +731,8 @@ PRIVATE
     pc/jsep_transport_controller.cc
     pc/jsep_transport_controller.h
     pc/media_factory.h
+    pc/media_options.cc
+    pc/media_options.h
     pc/media_protocol_names.cc
     pc/media_protocol_names.h
     pc/media_session.cc
@@ -695,7 +741,6 @@ PRIVATE
     pc/media_stream_track_proxy.h
     pc/peer_connection_factory_proxy.h
     pc/peer_connection_proxy.h
-    pc/proxy.cc
     pc/proxy.h
     pc/rtcp_mux_filter.cc
     pc/rtcp_mux_filter.h
@@ -708,10 +753,14 @@ PRIVATE
     pc/rtp_transport.cc
     pc/rtp_transport.h
     pc/rtp_transport_internal.h
+    pc/scoped_operations_batcher.cc
+    pc/scoped_operations_batcher.h
     pc/sctp_transport.cc
     pc/sctp_transport.h
     pc/sctp_utils.cc
     pc/sctp_utils.h
+    pc/sdp_munging_detector.cc
+    pc/sdp_munging_detector.h
     pc/session_description.cc
     pc/session_description.h
     pc/simulcast_description.cc
@@ -724,15 +773,19 @@ PRIVATE
     pc/srtp_transport.h
     pc/transport_stats.cc
     pc/transport_stats.h
+    pc/typed_codec_vendor.cc
+    pc/typed_codec_vendor.h
     pc/video_track_source.cc
     pc/video_track_source.h
     pc/video_track_source_proxy.cc
     pc/video_track_source_proxy.h
-    pc/webrtc_sdp.cc
+    api/webrtc_sdp.cc
+    api/webrtc_sdp.h
+    api/webrtc_sdp_planb.cc
+    api/webrtc_sdp_planb.h
     pc/webrtc_sdp.h
     pc/usage_pattern.cc
     pc/usage_pattern.h
-    pc/used_ids.h
     pc/audio_rtp_receiver.cc
     pc/audio_rtp_receiver.h
     pc/audio_track.cc
@@ -741,16 +794,22 @@ PRIVATE
     pc/connection_context.h
     pc/data_channel_utils.cc
     pc/data_channel_utils.h
+    pc/datagram_connection_internal.cc
+    pc/datagram_connection_internal.h
+    pc/dtls_packet_processor.cc
+    pc/dtls_packet_processor.h
     pc/data_channel_controller.cc
     pc/data_channel_controller.h
     pc/dtmf_sender.cc
     pc/dtmf_sender.h
+    pc/encoded_audio_frame_injector.cc
+    pc/encoded_audio_frame_injector.h
+    pc/encoded_video_frame_injector.cc
+    pc/encoded_video_frame_injector.h
     pc/ice_server_parsing.cc
     pc/ice_server_parsing.h
     pc/jitter_buffer_delay.cc
     pc/jitter_buffer_delay.h
-    pc/jsep_ice_candidate.cc
-    pc/jsep_session_description.cc
     pc/legacy_stats_collector.cc
     pc/legacy_stats_collector.h
     pc/legacy_stats_collector_interface.h
@@ -785,6 +844,8 @@ PRIVATE
     pc/rtp_transceiver.h
     pc/sdp_offer_answer.cc
     pc/sdp_offer_answer.h
+    pc/sdp_payload_type_suggester.cc
+    pc/sdp_payload_type_suggester.h
     pc/sdp_utils.cc
     pc/sdp_utils.h
     pc/sctp_data_channel.cc
@@ -802,12 +863,16 @@ PRIVATE
     pc/video_track.h
     pc/video_track_source.cc
     pc/video_track_source.h
-    pc/webrtc_sdp.cc
     pc/webrtc_sdp.h
     pc/webrtc_session_description_factory.cc
     pc/webrtc_session_description_factory.h
-    media/base/adapted_video_track_source.cc
+    api/video/adapted_video_track_source.cc
+    api/video/adapted_video_track_source.h
     media/base/codec.cc
+    media/base/codec_comparators.cc
+    media/base/codec_comparators.h
+    media/base/codec_list.cc
+    media/base/codec_list.h
     media/base/media_channel_impl.cc
     media/base/media_channel_impl.h
     media/base/media_constants.cc
@@ -818,15 +883,15 @@ PRIVATE
     media/base/sdp_video_format_utils.h
     media/base/stream_params.cc
     media/base/turn_utils.cc
-    media/base/video_adapter.cc
-    media/base/video_broadcaster.cc
-    media/base/video_common.cc
-    media/base/video_source_base.cc
+    api/video/video_adapter.cc
+    api/video/video_adapter.h
+    api/video/video_broadcaster.cc
+    api/video/video_broadcaster.h
+    api/video/video_common.cc
+    api/video/video_common.h
     media/engine/adm_helpers.cc
     media/engine/internal_decoder_factory.cc
     media/engine/internal_encoder_factory.cc
-    media/engine/multiplex_codec_factory.cc
-    media/engine/payload_type_mapper.cc
     media/engine/simulcast_encoder_adapter.cc
     media/engine/webrtc_media_engine.cc
     media/engine/webrtc_video_engine.cc
@@ -835,16 +900,14 @@ PRIVATE
     media/sctp/dcsctp_transport.h
     media/sctp/sctp_transport_factory.cc
     media/sctp/sctp_transport_factory.h
-    system_wrappers/include/denormal_disabler.h
+    rtc_base/denormal_disabler.h
     system_wrappers/source/clock.cc
-    system_wrappers/source/cpu_features.cc
-    system_wrappers/source/cpu_info.cc
-    system_wrappers/source/denormal_disabler.cc
-    system_wrappers/source/field_trial.cc
+    rtc_base/cpu_info.cc
+    rtc_base/cpu_info.h
+    rtc_base/denormal_disabler.cc
     system_wrappers/source/metrics.cc
-    system_wrappers/source/rtp_to_ntp_estimator.cc
-    system_wrappers/source/sleep.cc
-    modules/audio_coding/acm2/acm_receiver.cc
+    rtc_base/rtp_to_ntp_estimator.cc
+    rtc_base/rtp_to_ntp_estimator.h
     modules/audio_coding/acm2/acm_remixing.cc
     modules/audio_coding/acm2/acm_resampler.cc
     modules/audio_coding/acm2/audio_coding_module.cc
@@ -875,9 +938,6 @@ PRIVATE
     modules/third_party/g722/g722_decode.c
     modules/third_party/g722/g722_encode.c
     modules/third_party/fft/fft.c
-    modules/third_party/portaudio/pa_ringbuffer.c
-    modules/audio_coding/codecs/ilbc/audio_decoder_ilbc.cc
-    modules/audio_coding/codecs/ilbc/audio_encoder_ilbc.cc
     modules/audio_coding/codecs/isac/main/source/filter_functions.c
     modules/audio_coding/codecs/isac/main/source/isac_vad.c
     modules/audio_coding/codecs/isac/main/source/pitch_estimator.c
@@ -896,75 +956,6 @@ PRIVATE
     modules/audio_coding/codecs/pcm16b/audio_encoder_pcm16b.cc
     modules/audio_coding/codecs/pcm16b/pcm16b_common.cc
     modules/audio_coding/codecs/red/audio_encoder_copy_red.cc
-    modules/audio_coding/codecs/ilbc/abs_quant.c
-    modules/audio_coding/codecs/ilbc/abs_quant_loop.c
-    modules/audio_coding/codecs/ilbc/augmented_cb_corr.c
-    modules/audio_coding/codecs/ilbc/bw_expand.c
-    modules/audio_coding/codecs/ilbc/cb_construct.c
-    modules/audio_coding/codecs/ilbc/cb_mem_energy.c
-    modules/audio_coding/codecs/ilbc/cb_mem_energy_augmentation.c
-    modules/audio_coding/codecs/ilbc/cb_mem_energy_calc.c
-    modules/audio_coding/codecs/ilbc/cb_search.c
-    modules/audio_coding/codecs/ilbc/cb_search_core.c
-    modules/audio_coding/codecs/ilbc/cb_update_best_index.c
-    modules/audio_coding/codecs/ilbc/chebyshev.c
-    modules/audio_coding/codecs/ilbc/comp_corr.c
-    modules/audio_coding/codecs/ilbc/constants.c
-    modules/audio_coding/codecs/ilbc/create_augmented_vec.c
-    modules/audio_coding/codecs/ilbc/decode.c
-    modules/audio_coding/codecs/ilbc/decode_residual.c
-    modules/audio_coding/codecs/ilbc/decoder_interpolate_lsf.c
-    modules/audio_coding/codecs/ilbc/do_plc.c
-    modules/audio_coding/codecs/ilbc/encode.c
-    modules/audio_coding/codecs/ilbc/energy_inverse.c
-    modules/audio_coding/codecs/ilbc/enh_upsample.c
-    modules/audio_coding/codecs/ilbc/enhancer.c
-    modules/audio_coding/codecs/ilbc/enhancer_interface.c
-    modules/audio_coding/codecs/ilbc/filtered_cb_vecs.c
-    modules/audio_coding/codecs/ilbc/frame_classify.c
-    modules/audio_coding/codecs/ilbc/gain_dequant.c
-    modules/audio_coding/codecs/ilbc/gain_quant.c
-    modules/audio_coding/codecs/ilbc/get_cd_vec.c
-    modules/audio_coding/codecs/ilbc/get_lsp_poly.c
-    modules/audio_coding/codecs/ilbc/get_sync_seq.c
-    modules/audio_coding/codecs/ilbc/hp_input.c
-    modules/audio_coding/codecs/ilbc/hp_output.c
-    modules/audio_coding/codecs/ilbc/ilbc.c
-    modules/audio_coding/codecs/ilbc/index_conv_dec.c
-    modules/audio_coding/codecs/ilbc/index_conv_enc.c
-    modules/audio_coding/codecs/ilbc/init_decode.c
-    modules/audio_coding/codecs/ilbc/init_encode.c
-    modules/audio_coding/codecs/ilbc/interpolate.c
-    modules/audio_coding/codecs/ilbc/interpolate_samples.c
-    modules/audio_coding/codecs/ilbc/lpc_encode.c
-    modules/audio_coding/codecs/ilbc/lsf_check.c
-    modules/audio_coding/codecs/ilbc/lsf_interpolate_to_poly_dec.c
-    modules/audio_coding/codecs/ilbc/lsf_interpolate_to_poly_enc.c
-    modules/audio_coding/codecs/ilbc/lsf_to_lsp.c
-    modules/audio_coding/codecs/ilbc/lsf_to_poly.c
-    modules/audio_coding/codecs/ilbc/lsp_to_lsf.c
-    modules/audio_coding/codecs/ilbc/my_corr.c
-    modules/audio_coding/codecs/ilbc/nearest_neighbor.c
-    modules/audio_coding/codecs/ilbc/pack_bits.c
-    modules/audio_coding/codecs/ilbc/poly_to_lsf.c
-    modules/audio_coding/codecs/ilbc/poly_to_lsp.c
-    modules/audio_coding/codecs/ilbc/refiner.c
-    modules/audio_coding/codecs/ilbc/simple_interpolate_lsf.c
-    modules/audio_coding/codecs/ilbc/simple_lpc_analysis.c
-    modules/audio_coding/codecs/ilbc/simple_lsf_dequant.c
-    modules/audio_coding/codecs/ilbc/simple_lsf_quant.c
-    modules/audio_coding/codecs/ilbc/smooth.c
-    modules/audio_coding/codecs/ilbc/smooth_out_data.c
-    modules/audio_coding/codecs/ilbc/sort_sq.c
-    modules/audio_coding/codecs/ilbc/split_vq.c
-    modules/audio_coding/codecs/ilbc/state_construct.c
-    modules/audio_coding/codecs/ilbc/state_search.c
-    modules/audio_coding/codecs/ilbc/swap_bytes.c
-    modules/audio_coding/codecs/ilbc/unpack_bits.c
-    modules/audio_coding/codecs/ilbc/vq3.c
-    modules/audio_coding/codecs/ilbc/vq4.c
-    modules/audio_coding/codecs/ilbc/window32_w32.c
-    modules/audio_coding/codecs/ilbc/xcorr_coef.c
     modules/audio_coding/neteq/reorder_optimizer.cc
     modules/audio_coding/neteq/reorder_optimizer.h
     modules/audio_coding/neteq/underrun_optimizer.cc
@@ -978,7 +969,12 @@ PRIVATE
     modules/audio_coding/neteq/cross_correlation.cc
     modules/audio_coding/neteq/decision_logic.cc
     modules/audio_coding/neteq/decoder_database.cc
-    modules/audio_coding/neteq/default_neteq_factory.cc
+    modules/audio_coding/neteq/delay_constraints.cc
+    modules/audio_coding/neteq/delay_constraints.h
+    api/neteq/default_neteq_factory.cc
+    api/neteq/default_neteq_factory.h
+    api/neteq/custom_neteq_controller_factory.cc
+    api/neteq/custom_neteq_controller_factory.h
     modules/audio_coding/neteq/delay_manager.cc
     modules/audio_coding/neteq/dsp_helper.cc
     modules/audio_coding/neteq/dtmf_buffer.cc
@@ -987,7 +983,8 @@ PRIVATE
     modules/audio_coding/neteq/expand_uma_logger.cc
     modules/audio_coding/neteq/histogram.cc
     modules/audio_coding/neteq/merge.cc
-    modules/audio_coding/neteq/nack_tracker.cc
+    audio/nack_tracker.cc
+    audio/nack_tracker.h
     modules/audio_coding/neteq/neteq_impl.cc
     modules/audio_coding/neteq/normal.cc
     modules/audio_coding/neteq/packet.cc
@@ -1086,7 +1083,8 @@ PRIVATE
     modules/audio_processing/aec3/fullband_erle_estimator.cc
     modules/audio_processing/aec3/matched_filter.cc
     modules/audio_processing/aec3/matched_filter_lag_aggregator.cc
-    modules/audio_processing/aec3/moving_average.cc
+    modules/audio_processing/aec3/moving_average_spectrum.cc
+    modules/audio_processing/aec3/moving_average_spectrum.h
     modules/audio_processing/aec3/multi_channel_content_detector.cc
     modules/audio_processing/aec3/multi_channel_content_detector.h
     modules/audio_processing/aec3/refined_filter_update_gain.cc
@@ -1113,10 +1111,6 @@ PRIVATE
     modules/audio_processing/aec3/transparent_mode.cc
     modules/audio_processing/aec3/transparent_mode.h
     modules/audio_processing/aec_dump/null_aec_dump_factory.cc
-    modules/audio_processing/aecm/aecm_core.cc
-    modules/audio_processing/aecm/aecm_core_c.cc
-    modules/audio_processing/aecm/aecm_core_neon.cc
-    modules/audio_processing/aecm/echo_control_mobile.cc
     modules/audio_processing/agc/agc.cc
     modules/audio_processing/agc/agc_manager_direct.cc
     modules/audio_processing/agc/legacy/analog_agc.cc
@@ -1149,6 +1143,10 @@ PRIVATE
     modules/audio_processing/agc2/saturation_protector_buffer.h
     modules/audio_processing/agc2/speech_level_estimator.cc
     modules/audio_processing/agc2/speech_level_estimator.h
+    modules/audio_processing/agc2/speech_level_estimator_experimental_impl.cc
+    modules/audio_processing/agc2/speech_level_estimator_experimental_impl.h
+    modules/audio_processing/agc2/speech_level_estimator_impl.cc
+    modules/audio_processing/agc2/speech_level_estimator_impl.h
     modules/audio_processing/agc2/speech_probability_buffer.cc
     modules/audio_processing/agc2/speech_probability_buffer.h
     modules/audio_processing/agc2/vad_wrapper.cc
@@ -1168,13 +1166,24 @@ PRIVATE
     modules/audio_processing/agc2/rnn_vad/rnn_gru.h
     modules/audio_processing/audio_processing_impl.cc
     modules/audio_processing/audio_processing_impl.h
-    modules/audio_processing/audio_processing_builder_impl.cc
     modules/audio_processing/capture_levels_adjuster/audio_samples_scaler.cc
     modules/audio_processing/capture_levels_adjuster/audio_samples_scaler.h
     modules/audio_processing/capture_levels_adjuster/capture_levels_adjuster.cc
     modules/audio_processing/capture_levels_adjuster/capture_levels_adjuster.h
-    modules/audio_processing/echo_control_mobile_impl.cc
-    modules/audio_processing/echo_control_mobile_impl.h
+    modules/audio_processing/capture_mixer/audio_content_analyzer.cc
+    modules/audio_processing/capture_mixer/audio_content_analyzer.h
+    modules/audio_processing/capture_mixer/capture_mixer.cc
+    modules/audio_processing/capture_mixer/capture_mixer.h
+    modules/audio_processing/capture_mixer/channel_content_remixer.cc
+    modules/audio_processing/capture_mixer/channel_content_remixer.h
+    modules/audio_processing/capture_mixer/dc_levels_estimator.cc
+    modules/audio_processing/capture_mixer/dc_levels_estimator.h
+    modules/audio_processing/capture_mixer/energy_estimator.cc
+    modules/audio_processing/capture_mixer/energy_estimator.h
+    modules/audio_processing/capture_mixer/remixing_logic.cc
+    modules/audio_processing/capture_mixer/remixing_logic.h
+    modules/audio_processing/capture_mixer/saturation_estimator.cc
+    modules/audio_processing/capture_mixer/saturation_estimator.h
     modules/audio_processing/echo_detector/circular_buffer.cc
     modules/audio_processing/echo_detector/circular_buffer.h
     modules/audio_processing/echo_detector/mean_variance_estimator.cc
@@ -1203,12 +1212,14 @@ PRIVATE
     modules/audio_processing/include/aec_dump.h
     modules/audio_processing/include/audio_frame_proxies.cc
     modules/audio_processing/include/audio_frame_proxies.h
-    modules/audio_processing/include/audio_processing.cc
+    api/audio/audio_processing.cc
+    api/audio/audio_processing.h
     modules/audio_processing/include/audio_processing.h
-    modules/audio_processing/include/audio_processing_statistics.cc
+    api/audio/audio_processing_statistics.cc
+    api/audio/audio_processing_statistics.h
+    api/audio/builtin_audio_processing_builder.cc
+    api/audio/builtin_audio_processing_builder.h
     modules/audio_processing/include/audio_processing_statistics.h
-    modules/audio_processing/optionally_built_submodule_creators.cc
-    modules/audio_processing/optionally_built_submodule_creators.h
     modules/audio_processing/render_queue_item_verifier.h
     modules/audio_processing/residual_echo_detector.cc
     modules/audio_processing/residual_echo_detector.h
@@ -1225,21 +1236,13 @@ PRIVATE
     modules/audio_processing/ns/speech_probability_estimator.cc
     modules/audio_processing/ns/suppression_params.cc
     modules/audio_processing/ns/wiener_filter.cc
+    modules/audio_processing/post_filter.cc
+    modules/audio_processing/post_filter.h
     modules/audio_processing/residual_echo_detector.cc
     modules/audio_processing/rms_level.cc
     modules/audio_processing/splitting_filter.cc
     modules/audio_processing/three_band_filter_bank.cc
-    modules/audio_processing/transient/file_utils.cc
-    modules/audio_processing/transient/moving_moments.cc
-    modules/audio_processing/transient/transient_detector.cc
-    modules/audio_processing/transient/transient_suppressor_impl.cc
-    modules/audio_processing/transient/voice_probability_delay_unit.cc
-    modules/audio_processing/transient/voice_probability_delay_unit.h
-    modules/audio_processing/transient/wpd_node.cc
-    modules/audio_processing/transient/wpd_tree.cc
     modules/audio_processing/utility/cascaded_biquad_filter.cc
-    modules/audio_processing/utility/delay_estimator.cc
-    modules/audio_processing/utility/delay_estimator_wrapper.cc
     modules/audio_processing/utility/pffft_wrapper.cc
     modules/audio_processing/vad/gmm.cc
     modules/audio_processing/vad/pitch_based_vad.cc
@@ -1261,6 +1264,18 @@ PRIVATE
     modules/congestion_controller/rtp/control_handler.cc
     modules/congestion_controller/rtp/transport_feedback_adapter.cc
     modules/congestion_controller/rtp/transport_feedback_demuxer.cc
+    modules/congestion_controller/scream/delay_based_congestion_control.cc
+    modules/congestion_controller/scream/delay_based_congestion_control.h
+    modules/congestion_controller/scream/loss_estimator.cc
+    modules/congestion_controller/scream/loss_estimator.h
+    modules/congestion_controller/scream/scream_feedback.cc
+    modules/congestion_controller/scream/scream_feedback.h
+    modules/congestion_controller/scream/scream_network_controller.cc
+    modules/congestion_controller/scream/scream_network_controller.h
+    modules/congestion_controller/scream/scream_v2.cc
+    modules/congestion_controller/scream/scream_v2.h
+    modules/congestion_controller/scream/scream_v2_parameters.cc
+    modules/congestion_controller/scream/scream_v2_parameters.h
     modules/congestion_controller/goog_cc/loss_based_bwe_v2.cc
     modules/congestion_controller/goog_cc/loss_based_bwe_v2.h
     modules/congestion_controller/goog_cc/acknowledged_bitrate_estimator.cc
@@ -1273,12 +1288,13 @@ PRIVATE
     modules/congestion_controller/goog_cc/inter_arrival_delta.cc
     modules/congestion_controller/goog_cc/inter_arrival_delta.h
     modules/congestion_controller/goog_cc/link_capacity_estimator.cc
-    modules/congestion_controller/goog_cc/loss_based_bandwidth_estimation.cc
     modules/congestion_controller/goog_cc/probe_bitrate_estimator.cc
     modules/congestion_controller/goog_cc/probe_controller.cc
     modules/congestion_controller/goog_cc/robust_throughput_estimator.cc
     modules/congestion_controller/goog_cc/send_side_bandwidth_estimation.cc
     modules/congestion_controller/goog_cc/trendline_estimator.cc
+    modules/congestion_controller/ect1_policy.cc
+    modules/congestion_controller/ect1_policy.h
     modules/pacing/bitrate_prober.cc
     modules/pacing/interval_budget.cc
     modules/pacing/pacing_controller.cc
@@ -1291,7 +1307,6 @@ PRIVATE
     modules/rtp_rtcp/include/receive_statistics.h
     modules/rtp_rtcp/include/recovered_packet_receiver.h
     modules/rtp_rtcp/include/remote_ntp_time_estimator.h
-    modules/rtp_rtcp/include/rtp_rtcp.h
     modules/rtp_rtcp/source/active_decode_targets_helper.cc
     modules/rtp_rtcp/source/active_decode_targets_helper.h
     modules/rtp_rtcp/source/absolute_capture_time_interpolator.cc
@@ -1300,6 +1315,8 @@ PRIVATE
     modules/rtp_rtcp/source/absolute_capture_time_sender.h
     modules/rtp_rtcp/source/capture_clock_offset_updater.cc
     modules/rtp_rtcp/source/capture_clock_offset_updater.h
+    modules/rtp_rtcp/source/corruption_detection_extension.cc
+    modules/rtp_rtcp/source/corruption_detection_extension.h
     modules/rtp_rtcp/source/create_video_rtp_depacketizer.cc
     modules/rtp_rtcp/source/create_video_rtp_depacketizer.h
     modules/rtp_rtcp/source/dtmf_queue.cc
@@ -1322,6 +1339,8 @@ PRIVATE
     modules/rtp_rtcp/source/frame_object.h
     modules/rtp_rtcp/source/leb128.cc
     modules/rtp_rtcp/source/leb128.h
+    modules/rtp_rtcp/source/ntp_time_util.cc
+    modules/rtp_rtcp/source/ntp_time_util.h
     modules/rtp_rtcp/source/packet_loss_stats.cc
     modules/rtp_rtcp/source/packet_loss_stats.h
     modules/rtp_rtcp/source/packet_sequencer.cc
@@ -1335,6 +1354,14 @@ PRIVATE
     modules/rtp_rtcp/source/rtcp_receiver.h
     modules/rtp_rtcp/source/rtcp_sender.cc
     modules/rtp_rtcp/source/rtcp_sender.h
+    modules/rtp_rtcp/source/rtcp_transceiver.cc
+    modules/rtp_rtcp/source/rtcp_transceiver.h
+    modules/rtp_rtcp/source/rtcp_transceiver_config.cc
+    modules/rtp_rtcp/source/rtcp_transceiver_config.h
+    modules/rtp_rtcp/source/rtcp_transceiver_impl.cc
+    modules/rtp_rtcp/source/rtcp_transceiver_impl.h
+    modules/rtp_rtcp/source/rtp_depacketizer_sframe.cc
+    modules/rtp_rtcp/source/rtp_depacketizer_sframe.h
     modules/rtp_rtcp/source/rtp_descriptor_authentication.cc
     modules/rtp_rtcp/source/rtp_descriptor_authentication.h
     modules/rtp_rtcp/source/rtp_format.cc
@@ -1356,9 +1383,9 @@ PRIVATE
     modules/rtp_rtcp/source/rtp_packetizer_av1.h
     modules/rtp_rtcp/source/rtp_packetizer_h265.cc
     modules/rtp_rtcp/source/rtp_packetizer_h265.h
+    modules/rtp_rtcp/source/rtp_packetizer_sframe.cc
+    modules/rtp_rtcp/source/rtp_packetizer_sframe.h
     modules/rtp_rtcp/source/rtp_rtcp_config.h
-    modules/rtp_rtcp/source/rtp_rtcp_impl.cc
-    modules/rtp_rtcp/source/rtp_rtcp_impl.h
     modules/rtp_rtcp/source/rtp_rtcp_impl2.cc
     modules/rtp_rtcp/source/rtp_rtcp_impl2.h
     modules/rtp_rtcp/source/rtp_packetizer_av1_test_helper.cc
@@ -1373,8 +1400,6 @@ PRIVATE
     modules/rtp_rtcp/source/rtp_sender_egress.h
     modules/rtp_rtcp/source/rtp_video_stream_receiver_frame_transformer_delegate.cc
     modules/rtp_rtcp/source/rtp_video_stream_receiver_frame_transformer_delegate.h
-    modules/rtp_rtcp/source/deprecated/deprecated_rtp_sender_egress.cc
-    modules/rtp_rtcp/source/deprecated/deprecated_rtp_sender_egress.h
     modules/rtp_rtcp/source/rtp_sender_video.cc
     modules/rtp_rtcp/source/rtp_sender_video.h
     modules/rtp_rtcp/source/rtp_sender_video_frame_transformer_delegate.cc
@@ -1385,8 +1410,6 @@ PRIVATE
     modules/rtp_rtcp/source/rtp_video_layers_allocation_extension.h
     modules/rtp_rtcp/source/source_tracker.cc
     modules/rtp_rtcp/source/source_tracker.h
-    modules/rtp_rtcp/source/time_util.cc
-    modules/rtp_rtcp/source/time_util.h
     modules/rtp_rtcp/source/tmmbr_help.cc
     modules/rtp_rtcp/source/tmmbr_help.h
     modules/rtp_rtcp/source/ulpfec_generator.cc
@@ -1412,6 +1435,18 @@ PRIVATE
     modules/rtp_rtcp/source/video_rtp_depacketizer_vp8.h
     modules/rtp_rtcp/source/video_rtp_depacketizer_vp9.cc
     modules/rtp_rtcp/source/video_rtp_depacketizer_vp9.h
+    modules/sframe/sframe_context_factory.cc
+    modules/sframe/sframe_context_factory.h
+    modules/sframe/sframe_decrypt_error_reporter.cc
+    modules/sframe/sframe_decrypt_error_reporter.h
+    modules/sframe/sframe_decryptor.cc
+    modules/sframe/sframe_decryptor.h
+    modules/sframe/sframe_decryptor_handle.cc
+    modules/sframe/sframe_decryptor_handle.h
+    modules/sframe/sframe_encryptor.cc
+    modules/sframe/sframe_encryptor.h
+    modules/sframe/synchronized_sframe_encryptor.cc
+    modules/sframe/synchronized_sframe_encryptor.h
     modules/rtp_rtcp/include/report_block_data.cc
     modules/rtp_rtcp/include/rtp_rtcp_defines.cc
     modules/rtp_rtcp/source/rtcp_packet.cc
@@ -1419,6 +1454,8 @@ PRIVATE
     modules/rtp_rtcp/source/rtcp_packet/bye.cc
     modules/rtp_rtcp/source/rtcp_packet/common_header.cc
     modules/rtp_rtcp/source/rtcp_packet/compound_packet.cc
+    modules/rtp_rtcp/source/rtcp_packet/congestion_control_feedback.cc
+    modules/rtp_rtcp/source/rtcp_packet/congestion_control_feedback.h
     modules/rtp_rtcp/source/rtcp_packet/dlrr.cc
     modules/rtp_rtcp/source/rtcp_packet/extended_reports.cc
     modules/rtp_rtcp/source/rtcp_packet/fir.cc
@@ -1483,23 +1520,6 @@ PRIVATE
     modules/video_capture/video_capture_impl.cc
     modules/video_capture/video_capture_options.cc
     modules/video_capture/video_capture_options.h
-    modules/video_coding/deprecated/decoding_state.cc
-    modules/video_coding/deprecated/decoding_state.h
-    modules/video_coding/deprecated/event_wrapper.cc
-    modules/video_coding/deprecated/event_wrapper.h
-    modules/video_coding/deprecated/frame_buffer.cc
-    modules/video_coding/deprecated/frame_buffer.h
-    modules/video_coding/deprecated/jitter_buffer.cc
-    modules/video_coding/deprecated/jitter_buffer.h
-    modules/video_coding/deprecated/jitter_buffer_common.h
-    modules/video_coding/deprecated/packet.cc
-    modules/video_coding/deprecated/packet.h
-    modules/video_coding/deprecated/receiver.cc
-    modules/video_coding/deprecated/receiver.h
-    modules/video_coding/deprecated/session_info.cc
-    modules/video_coding/deprecated/session_info.h
-    modules/video_coding/deprecated/stream_generator.cc
-    modules/video_coding/deprecated/stream_generator.h
     modules/video_coding/chain_diff_calculator.cc
     modules/video_coding/chain_diff_calculator.h
     modules/video_coding/decoder_database.cc
@@ -1515,8 +1535,6 @@ PRIVATE
     modules/video_coding/h264_sprop_parameter_sets.h
     modules/video_coding/h264_sps_pps_tracker.cc
     modules/video_coding/h264_sps_pps_tracker.h
-    modules/video_coding/h265_vps_sps_pps_tracker.cc
-    modules/video_coding/h265_vps_sps_pps_tracker.h
     modules/video_coding/h26x_packet_buffer.cc
     modules/video_coding/h26x_packet_buffer.h
     modules/video_coding/include/video_codec_initializer.h
@@ -1528,8 +1546,6 @@ PRIVATE
     modules/video_coding/include/video_error_codes_utils.h
     modules/video_coding/video_coding_defines.cc
     modules/video_coding/internal_defines.h
-    modules/video_coding/loss_notification_controller.cc
-    modules/video_coding/loss_notification_controller.h
     modules/video_coding/media_opt_util.cc
     modules/video_coding/media_opt_util.h
     modules/video_coding/nack_requester.cc
@@ -1552,6 +1568,8 @@ PRIVATE
     modules/video_coding/rtp_vp8_ref_finder.h
     modules/video_coding/rtp_vp9_ref_finder.cc
     modules/video_coding/rtp_vp9_ref_finder.h
+    modules/video_coding/sframe_packet_buffer.cc
+    modules/video_coding/sframe_packet_buffer.h
     modules/video_coding/video_codec_initializer.cc
     modules/video_coding/video_receiver2.cc
     modules/video_coding/video_receiver2.h
@@ -1563,30 +1581,34 @@ PRIVATE
     modules/video_coding/codecs/h264/h264_color_space.cc
     modules/video_coding/codecs/h264/h264_decoder_impl.cc
     modules/video_coding/codecs/h264/h264_encoder_impl.cc
-    modules/video_coding/codecs/multiplex/augmented_video_frame_buffer.cc
-    modules/video_coding/codecs/multiplex/multiplex_decoder_adapter.cc
-    modules/video_coding/codecs/multiplex/multiplex_encoded_image_packer.cc
-    modules/video_coding/codecs/multiplex/multiplex_encoder_adapter.cc
     modules/video_coding/codecs/interface/libvpx_interface.cc
     modules/video_coding/codecs/interface/libvpx_interface.h
     modules/video_coding/timing/decode_time_percentile_filter.cc
     modules/video_coding/timing/decode_time_percentile_filter.h
-    modules/video_coding/timing/frame_delay_variation_kalman_filter.cc
-    modules/video_coding/timing/frame_delay_variation_kalman_filter.h
-    modules/video_coding/timing/jitter_estimator.cc
-    modules/video_coding/timing/jitter_estimator.h
-    modules/video_coding/timing/inter_frame_delay_variation_calculator.cc
-    modules/video_coding/timing/inter_frame_delay_variation_calculator.h
-    modules/video_coding/timing/rtt_filter.cc
-    modules/video_coding/timing/rtt_filter.h
-    modules/video_coding/timing/timestamp_extrapolator.cc
-    modules/video_coding/timing/timestamp_extrapolator.h
+    video/timing/frame_delay_variation_kalman_filter.cc
+    video/timing/frame_delay_variation_kalman_filter.h
+    video/timing/jitter_estimator.cc
+    video/timing/jitter_estimator.h
+    video/timing/inter_frame_delay_variation_calculator.cc
+    video/timing/inter_frame_delay_variation_calculator.h
+    video/timing/rtt_filter.cc
+    video/timing/rtt_filter.h
+    video/timing/timestamp_extrapolator.cc
+    video/timing/timestamp_extrapolator.h
+    video/timing/default_video_jitter_timing.cc
+    video/timing/default_video_jitter_timing.h
     modules/video_coding/timing/timing.cc
     modules/video_coding/timing/timing.h
     modules/video_coding/utility/bandwidth_quality_scaler.cc
     modules/video_coding/utility/bandwidth_quality_scaler.h
+    modules/video_coding/utility/cbr_layer_rate_tracker.cc
+    modules/video_coding/utility/cbr_layer_rate_tracker.h
     modules/video_coding/utility/decoded_frames_history.cc
+    modules/video_coding/utility/encoder_speed_controller_impl.cc
+    modules/video_coding/utility/encoder_speed_controller_impl.h
     modules/video_coding/utility/frame_dropper.cc
+    modules/video_coding/utility/frame_sampler.cc
+    modules/video_coding/utility/frame_sampler.h
     modules/video_coding/utility/framerate_controller_deprecated.cc
     modules/video_coding/utility/ivf_defines.h
     modules/video_coding/utility/ivf_file_reader.cc
@@ -1617,6 +1639,8 @@ PRIVATE
     modules/video_coding/codecs/vp9/vp9_frame_buffer_pool.cc
     modules/video_coding/svc/create_scalability_structure.cc
     modules/video_coding/svc/create_scalability_structure.h
+    modules/video_coding/svc/reference_buffer_manager.cc
+    modules/video_coding/svc/reference_buffer_manager.h
     modules/video_coding/svc/scalability_mode_util.cc
     modules/video_coding/svc/scalability_mode_util.h
     modules/video_coding/svc/scalability_structure_full_svc.cc
@@ -1630,6 +1654,8 @@ PRIVATE
     modules/video_coding/svc/scalable_video_controller.h
     modules/video_coding/svc/scalable_video_controller_no_layering.cc
     modules/video_coding/svc/scalable_video_controller_no_layering.h
+    modules/video_coding/svc/simulcast_to_svc_converter.cc
+    modules/video_coding/svc/simulcast_to_svc_converter.h
     modules/video_coding/svc/svc_rate_allocator.cc
     modules/video_coding/svc/svc_rate_allocator.h
     net/dcsctp/common/internal_types.h
@@ -1799,26 +1825,21 @@ PRIVATE
     call/bitrate_allocator.cc
     call/call.cc
     call/call_config.cc
-    call/create_call.cc
-    call/create_call.h
-    call/degraded_call.cc
     call/fake_network_pipe.cc
     call/flexfec_receive_stream.cc
     call/flexfec_receive_stream_impl.cc
+    call/payload_type_picker.cc
+    call/payload_type_picker.h
     call/receive_stream.h
-    call/receive_time_calculator.cc
     call/rtp_bitrate_configurator.cc
     call/rtp_config.cc
     call/rtp_demuxer.cc
     call/rtp_payload_params.cc
     call/rtp_stream_receiver_controller.cc
     call/rtp_transport_config.h
-    call/rtp_transport_controller_send_factory.h
-    call/rtp_transport_controller_send_factory_interface.h
     call/rtp_transport_controller_send.cc
     call/rtp_video_sender.cc
     call/rtx_receive_stream.cc
-    call/simulated_network.cc
     call/syncable.cc
     call/version.cc
     call/version.h
@@ -1850,9 +1871,7 @@ PRIVATE
     common_audio/window_generator.cc
     common_audio/ring_buffer.c
     common_audio/signal_processing/auto_corr_to_refl_coef.c
-    common_audio/signal_processing/auto_correlation.c
-    common_audio/signal_processing/complex_fft.c
-    common_audio/signal_processing/complex_bit_reverse.c
+    common_audio/signal_processing/auto_correlation.cc
     common_audio/signal_processing/filter_ar_fast_q12.c
     common_audio/signal_processing/copy_set_operations.c
     common_audio/signal_processing/cross_correlation.c
@@ -1865,13 +1884,11 @@ PRIVATE
     common_audio/signal_processing/filter_ma_fast_q12.c
     common_audio/signal_processing/get_hanning_window.c
     common_audio/signal_processing/get_scaling_square.c
-    common_audio/signal_processing/ilbc_specific_functions.c
     common_audio/signal_processing/levinson_durbin.c
     common_audio/signal_processing/lpc_to_refl_coef.c
     common_audio/signal_processing/min_max_operations.c
     common_audio/signal_processing/min_max_operations_neon.c
     common_audio/signal_processing/randomization_functions.c
-    common_audio/signal_processing/real_fft.c
     common_audio/signal_processing/refl_coef_to_lpc.c
     common_audio/signal_processing/resample.c
     common_audio/signal_processing/resample_48khz.c
@@ -1882,7 +1899,7 @@ PRIVATE
     common_audio/signal_processing/spl_inl.c
     common_audio/signal_processing/spl_sqrt.c
     common_audio/signal_processing/splitting_filter.c
-    common_audio/signal_processing/sqrt_of_one_minus_x_squared.c
+    common_audio/signal_processing/vector_operations.c
     common_audio/signal_processing/vector_scaling_operations.c
     common_audio/third_party/spl_sqrt_floor/spl_sqrt_floor.c
     common_audio/third_party/ooura/fft_size_128/ooura_fft.cc
@@ -1925,8 +1942,6 @@ PRIVATE
     common_video/h265/h265_sps_parser.h
     common_video/h265/h265_vps_parser.cc
     common_video/h265/h265_vps_parser.h
-    common_video/h265/legacy_bit_buffer.cc
-    common_video/h265/legacy_bit_buffer.h
     common_video/include/bitrate_adjuster.h
     common_video/include/quality_limitation_reason.h
     common_video/include/video_frame_buffer.h
@@ -1945,15 +1960,20 @@ PRIVATE
     p2p/base/connection.cc
     p2p/base/connection_info.cc
     p2p/base/default_ice_transport_factory.cc
-    p2p/base/dtls_transport.cc
-    p2p/base/dtls_transport_internal.cc
+    p2p/dtls/dtls_transport.cc
+    p2p/dtls/dtls_transport.h
+    p2p/dtls/dtls_transport_internal.cc
+    p2p/dtls/dtls_transport_internal.h
+    p2p/dtls/dtls_utils.cc
+    p2p/dtls/dtls_utils.h
+    p2p/dtls/dtls_stun_piggyback_controller.cc
+    p2p/dtls/dtls_stun_piggyback_controller.h
     p2p/base/ice_agent_interface.h
     p2p/base/ice_controller_interface.cc
     p2p/base/ice_credentials_iterator.cc
     p2p/base/ice_switch_reason.cc
     p2p/base/ice_switch_reason.h
     p2p/base/ice_transport_internal.cc
-    p2p/base/mock_active_ice_controller.h
     p2p/base/mock_ice_agent.h
     p2p/base/mock_ice_controller.h
     p2p/base/p2p_constants.cc
@@ -1962,24 +1982,22 @@ PRIVATE
     p2p/base/port.cc
     p2p/base/port_allocator.cc
     p2p/base/port_interface.cc
-    p2p/base/pseudo_tcp.cc
-    p2p/base/regathering_controller.cc
     p2p/base/stun_dictionary.cc
     p2p/base/stun_dictionary.h
     p2p/base/stun_port.cc
     p2p/base/stun_request.cc
-    p2p/base/stun_server.cc
+    p2p/test/stun_server.cc
+    p2p/test/stun_server.h
     p2p/base/tcp_port.cc
-    p2p/base/test_stun_server.cc
     p2p/base/transport_description.cc
     p2p/base/transport_description_factory.cc
     p2p/base/turn_port.cc
-    p2p/base/turn_server.cc
+    p2p/test/turn_server.cc
+    p2p/test/turn_server.h
     p2p/base/wrapping_active_ice_controller.cc
     p2p/base/wrapping_active_ice_controller.h
     p2p/client/basic_port_allocator.cc
     p2p/client/turn_port_factory.cc
-    p2p/stunprober/stun_prober.cc
     logging/rtc_event_log/encoder/bit_writer.cc
     logging/rtc_event_log/encoder/bit_writer.h
     logging/rtc_event_log/encoder/blob_encoding.cc
@@ -2011,11 +2029,10 @@ PRIVATE
     logging/rtc_event_log/events/rtc_event_audio_send_stream_config.cc
     logging/rtc_event_log/events/rtc_event_bwe_update_delay_based.cc
     logging/rtc_event_log/events/rtc_event_bwe_update_loss_based.cc
+    logging/rtc_event_log/events/rtc_event_bwe_update_scream.cc
+    logging/rtc_event_log/events/rtc_event_bwe_update_scream.h
     logging/rtc_event_log/events/rtc_event_dtls_transport_state.cc
     logging/rtc_event_log/events/rtc_event_dtls_writable_state.cc
-    logging/rtc_event_log/events/rtc_event_generic_ack_received.cc
-    logging/rtc_event_log/events/rtc_event_generic_packet_received.cc
-    logging/rtc_event_log/events/rtc_event_generic_packet_sent.cc
     logging/rtc_event_log/events/rtc_event_ice_candidate_pair.cc
     logging/rtc_event_log/events/rtc_event_ice_candidate_pair_config.cc
     logging/rtc_event_log/events/rtc_event_log_parse_status.h
@@ -2051,8 +2068,6 @@ PRIVATE
     video/adaptation/overuse_frame_detector.h
     video/adaptation/pixel_limit_resource.cc
     video/adaptation/pixel_limit_resource.h
-    video/adaptation/quality_rampup_experiment_helper.cc
-    video/adaptation/quality_rampup_experiment_helper.h
     video/adaptation/quality_scaler_resource.cc
     video/adaptation/quality_scaler_resource.h
     video/adaptation/video_stream_encoder_resource.cc
@@ -2065,6 +2080,22 @@ PRIVATE
     video/config/simulcast.h
     video/config/video_encoder_config.cc
     video/config/video_encoder_config.h
+    video/corruption_detection/corruption_classifier.cc
+    video/corruption_detection/corruption_classifier.h
+    video/corruption_detection/frame_instrumentation_generator_impl.cc
+    video/corruption_detection/frame_instrumentation_generator_impl.h
+    video/corruption_detection/frame_selector.cc
+    video/corruption_detection/frame_selector.h
+    video/corruption_detection/generic_mapping_functions.cc
+    video/corruption_detection/generic_mapping_functions.h
+    video/corruption_detection/halton_frame_sampler.cc
+    video/corruption_detection/halton_frame_sampler.h
+    video/corruption_detection/halton_sequence.cc
+    video/corruption_detection/halton_sequence.h
+    video/corruption_detection/utils.cc
+    video/corruption_detection/utils.h
+    video/corruption_detection/video_frame_sampler.cc
+    video/corruption_detection/video_frame_sampler.h
     video/render/incoming_video_stream.cc
     video/render/incoming_video_stream.h
     video/render/video_render_frames.cc
@@ -2088,6 +2119,8 @@ PRIVATE
     video/frame_dumping_encoder.h
     video/quality_limitation_reason_tracker.cc
     video/quality_limitation_reason_tracker.h
+    video/rate_utilization_tracker.cc
+    video/rate_utilization_tracker.h
     video/receive_statistics_proxy.cc
     video/receive_statistics_proxy.h
     video/report_block_stats.cc
@@ -2132,6 +2165,12 @@ PRIVATE
     video/encoder_overshoot_detector.h
     video/frame_encode_metadata_writer.cc
     video/frame_encode_metadata_writer.h
+    video/null_video_decoder.cc
+    video/null_video_decoder.h
+    video/quality_convergence_controller.cc
+    video/quality_convergence_controller.h
+    video/quality_convergence_monitor.cc
+    video/quality_convergence_monitor.h
     video/video_source_sink_controller.cc
     video/video_source_sink_controller.h
     video/video_stream_encoder.cc
@@ -2152,6 +2191,10 @@ PRIVATE
     audio/voip/audio_egress.cc
     modules/remote_bitrate_estimator/aimd_rate_control.cc
     modules/remote_bitrate_estimator/bwe_defines.cc
+    modules/remote_bitrate_estimator/congestion_control_feedback_generator.cc
+    modules/remote_bitrate_estimator/congestion_control_feedback_generator.h
+    modules/remote_bitrate_estimator/congestion_control_feedback_tracker.cc
+    modules/remote_bitrate_estimator/congestion_control_feedback_tracker.h
     modules/remote_bitrate_estimator/inter_arrival.cc
     modules/remote_bitrate_estimator/overuse_detector.cc
     modules/remote_bitrate_estimator/overuse_estimator.cc
@@ -2159,8 +2202,8 @@ PRIVATE
     modules/remote_bitrate_estimator/packet_arrival_map.h
     modules/remote_bitrate_estimator/remote_bitrate_estimator_abs_send_time.cc
     modules/remote_bitrate_estimator/remote_bitrate_estimator_single_stream.cc
-    modules/remote_bitrate_estimator/test/bwe_test_logging.cc
-    modules/remote_bitrate_estimator/remote_estimator_proxy.cc
+    modules/remote_bitrate_estimator/transport_sequence_number_feedback_generator.cc
+    modules/remote_bitrate_estimator/transport_sequence_number_feedback_generator.h
     sdk/media_constraints.cc
 
     # screen drawer
@@ -2219,6 +2262,8 @@ PRIVATE
     modules/desktop_capture/fake_desktop_capturer.h
     modules/desktop_capture/fallback_desktop_capturer_wrapper.cc
     modules/desktop_capture/fallback_desktop_capturer_wrapper.h
+    modules/desktop_capture/frame_texture.cc
+    modules/desktop_capture/frame_texture.h
     modules/desktop_capture/full_screen_application_handler.cc
     modules/desktop_capture/full_screen_application_handler.h
     modules/desktop_capture/full_screen_window_detector.cc
@@ -2317,12 +2362,16 @@ PRIVATE
     modules/desktop_capture/mac/desktop_frame_utils.h
     modules/desktop_capture/mac/screen_capturer_mac.h
     modules/desktop_capture/mac/screen_capturer_mac.mm
+    modules/desktop_capture/mac/screen_capturer_sck.h
+    modules/desktop_capture/mac/screen_capturer_sck.mm
 
     modules/desktop_capture/mac/desktop_configuration.h
     modules/desktop_capture/mac/desktop_configuration_monitor.cc
     modules/desktop_capture/mac/desktop_configuration_monitor.h
     modules/desktop_capture/mac/full_screen_mac_application_handler.cc
     modules/desktop_capture/mac/full_screen_mac_application_handler.h
+    modules/desktop_capture/mac/sck_picker_handle.h
+    modules/desktop_capture/mac/sck_picker_handle.mm
     modules/desktop_capture/mac/window_list_utils.cc
     modules/desktop_capture/mac/window_list_utils.h
 
@@ -2381,10 +2430,13 @@ PRIVATE
     modules/desktop_capture/win/window_capturer_win_gdi.cc
     modules/desktop_capture/win/window_capturer_win_gdi.h
 
-    stats/attribute.cc
-    stats/rtc_stats_report.cc
-    stats/rtc_stats.cc
-    stats/rtcstats_objects.cc
+    api/stats/attribute.cc
+    api/stats/rtc_stats_report.cc
+    api/stats/rtc_stats_report.h
+    api/stats/rtc_stats.cc
+    api/stats/rtc_stats.h
+    api/stats/rtcstats_objects.cc
+    api/stats/rtcstats_objects.h
 )
 
 if (is_x86 OR is_x64)
@@ -2442,16 +2494,13 @@ if (NOT TG_OWT_USE_PIPEWIRE)
     remove_target_sources(tg_owt ${webrtc_loc}
         modules/desktop_capture/linux/wayland/base_capturer_pipewire.cc
         modules/desktop_capture/linux/wayland/base_capturer_pipewire.h
-        modules/desktop_capture/linux/wayland/drm.sigs
         modules/desktop_capture/linux/wayland/egl_dmabuf.cc
         modules/desktop_capture/linux/wayland/egl_dmabuf.h
         modules/desktop_capture/linux/wayland/mouse_cursor_monitor_pipewire.cc
         modules/desktop_capture/linux/wayland/mouse_cursor_monitor_pipewire.h
-        modules/desktop_capture/linux/wayland/pipewire_stub_header.fragment
         modules/desktop_capture/linux/wayland/portal_request_response.h
         modules/desktop_capture/linux/wayland/restore_token_manager.cc
         modules/desktop_capture/linux/wayland/restore_token_manager.h
-        modules/desktop_capture/linux/wayland/scoped_glib.cc
         modules/desktop_capture/linux/wayland/scoped_glib.h
         modules/desktop_capture/linux/wayland/screen_capture_portal_interface.cc
         modules/desktop_capture/linux/wayland/screen_capture_portal_interface.h
@@ -2461,7 +2510,6 @@ if (NOT TG_OWT_USE_PIPEWIRE)
         modules/desktop_capture/linux/wayland/screencast_stream_utils.h
         modules/desktop_capture/linux/wayland/shared_screencast_stream.cc
         modules/desktop_capture/linux/wayland/shared_screencast_stream.h
-        modules/desktop_capture/linux/wayland/xdg_desktop_portal_utils.cc
         modules/desktop_capture/linux/wayland/xdg_desktop_portal_utils.h
         modules/desktop_capture/linux/wayland/xdg_session_details.h
 
@@ -2528,8 +2576,6 @@ if (NOT WIN32)
     remove_target_sources(tg_owt ${webrtc_loc}
         rtc_base/win32.cc
         rtc_base/win32.h
-        rtc_base/win32_window.cc
-        rtc_base/win32_window.h
         rtc_base/task_queue_win.cc
         rtc_base/task_queue_win.h
         api/task_queue/default_task_queue_factory_win.cc
@@ -2558,8 +2604,6 @@ if ((NOT is_x86) AND (NOT is_x64))
         common_audio/fir_filter_sse.cc
         common_audio/fir_filter_sse.h
         common_audio/resampler/sinc_resampler_sse.cc
-        modules/audio_processing/utility/ooura_fft_sse2.cc
-        modules/video_processing/util/denoiser_filter_sse2.cc
         common_audio/third_party/ooura/fft_size_128/ooura_fft_sse2.cc
         common_audio/third_party/ooura/fft_size_128/ooura_fft_tables_neon_sse2.h
     )
@@ -2597,19 +2641,11 @@ else()
         common_audio/signal_processing/cross_correlation_neon.c
         common_audio/signal_processing/downsample_fast_neon.c
         common_audio/signal_processing/min_max_operations_neon.c
-        modules/audio_processing/utility/ooura_fft_neon.cc
-        modules/video_processing/util/denoiser_filter_neon.cc
-        modules/audio_processing/aecm/aecm_core_neon.cc
         common_audio/third_party/ooura/fft_size_128/ooura_fft_neon.cc
     )
 endif()
 
-if (APPLE)
-    remove_target_sources(tg_owt ${webrtc_loc}
-        modules/audio_coding/codecs/isac/empty.cc
-        modules/remote_bitrate_estimator/test/bwe_test_logging.cc
-    )
-else()
+if (NOT APPLE)
     remove_target_sources(tg_owt ${webrtc_loc}
         rtc_base/task_queue_gcd.cc
         rtc_base/task_queue_gcd.h
@@ -2618,7 +2654,6 @@ else()
         rtc_base/system/cocoa_threading.mm
         rtc_base/system/gcd_helpers.h
         rtc_base/system/gcd_helpers.m
-        modules/third_party/portaudio/pa_ringbuffer.c
         api/task_queue/default_task_queue_factory_gcd.cc
     )
 endif()
@@ -2667,6 +2702,8 @@ if (NOT Crc32c_FOUND)
     include(cmake/libcrc32c.cmake)
     list(APPEND export_targets libcrc32c)
 endif()
+include(cmake/libsframe.cmake)
+list(APPEND export_targets libsframe)
 
 
 # Nanogram: export/install is off by default. libabsl is an INTERFACE target over abseil's own targets,

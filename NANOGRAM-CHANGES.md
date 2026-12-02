@@ -49,9 +49,10 @@ Format: docs/fork-records.md in klaipher/nanogram.
 - Why: a fix in shared native code has to land once and reach every app.
 - Where: see the commits since 779c4aa7 on `nanogram`.
 - Upstream: no.
-- Sync: the build-file lists (`nanogram/build-files`, `CMakeLists.txt`, `cmake/*.cmake`) are M123 lists. Before the Mac
-  or Android pin moves to the M159 tree they must be regenerated from the M159 app build files (`gen_build_lists.py`);
-  the Mac and Android builds also need `WEBRTC_INCLUDE_INTERNAL_AUDIO_DEVICE` for `audio_device_impl.cc`. Android
+- Sync: the Mac CMake lists (`CMakeLists.txt`, `cmake/*.cmake`, `build-files/mac-cmake.txt`) are M159's (branch
+  `mac-m159-cmake`, not yet built); `android-cmake.txt`, `ios-bazel.txt` and `common-all-three.txt` are still M123 lists
+  to regenerate (`gen_build_lists.py`) before the Android pin moves. The Mac build keeps
+  `WEBRTC_INCLUDE_INTERNAL_AUDIO_DEVICE` for `audio_device_impl.cc` and now builds Cisco's SFrame (`cmake/libsframe.cmake`). Android
   follows Telegram-Android's own M159 source list (`TMessagesProj/jni/voip/webrtc_sources.cmake` there). On a WebRTC
   update take Telegram-Android's Java, jni_zero and generated glue again and re-check the four guards.
 - Behaviour jumps to test: WebRTC M123 -> M159 on every platform (call matrix: 1:1 and group calls, SRTP incl. GCM,
