@@ -87,6 +87,19 @@ init_target(tg_owt)
 
 generate_field_trials(tg_owt)
 
+# Nanogram (as Telegram for macOS 13.3's tg_owt): the dav1d AV1 decoder when TG_OWT_DAV1D_INCLUDE_PATH is set
+# (cmake/external.cmake; the header shim is made by nanogram_make_include_shims).
+if (NOT TG_OWT_DAV1D_INCLUDE_PATH STREQUAL "")
+    if (NOT EXISTS "${TG_OWT_DAV1D_INCLUDE_PATH}/dav1d/dav1d.h")
+        message(FATAL_ERROR "TG_OWT_DAV1D_INCLUDE_PATH must contain dav1d/dav1d.h.")
+    endif()
+    nice_target_sources(tg_owt ${webrtc_loc}
+    PRIVATE
+        modules/video_coding/codecs/av1/dav1d_decoder.cc
+        modules/video_coding/codecs/av1/dav1d_decoder.h
+    )
+endif()
+
 if (TG_OWT_USE_PIPEWIRE)
     if (TG_OWT_DLOPEN_PIPEWIRE)
         include(cmake/generate_stubs.cmake)

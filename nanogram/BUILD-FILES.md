@@ -15,7 +15,7 @@ libyuv, system libraries) are printed to stderr by the script and are not listed
 
 | Platform | Build file | Sources | List |
 |---|---|---|---|
-| macOS | `CMakeLists.txt` + `cmake/*.cmake` (this repository) | 1,424 (M159) | `build-files/mac-cmake.txt` |
+| macOS | `CMakeLists.txt` + `cmake/*.cmake` (this repository) | 1,425 (M159; with the optional dav1d decoder) | `build-files/mac-cmake.txt` |
 | Android | `TMessagesProj/jni/voip/CMakeLists.txt` (app) | 1,343 (M123 list) | `build-files/android-cmake.txt` |
 | iOS | `third-party/webrtc/BUILD` (app) | 1,288 (M123 list; the 13.5 M159 BUILD names 1,252) | `build-files/ios-bazel.txt` |
 

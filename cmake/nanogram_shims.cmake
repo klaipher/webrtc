@@ -28,6 +28,8 @@ function(nanogram_make_include_shims)
     nanogram_shim_link("${TG_OWT_OPUS_INCLUDE_PATH}" third_party/opus/src/include)
     # third_party/libvpx/source/libvpx/vpx/vp8cx.h (M159; M123 included <vpx/...>): the include path holds vpx/
     nanogram_shim_link("${TG_OWT_LIBVPX_INCLUDE_PATH}" third_party/libvpx/source/libvpx)
+    # third_party/dav1d/libdav1d/include/dav1d/dav1d.h (optional): the include path holds dav1d/
+    nanogram_shim_link("${TG_OWT_DAV1D_INCLUDE_PATH}" third_party/dav1d/libdav1d/include)
     # third_party/libyuv/include/libyuv/*.h
     nanogram_shim_link("${TG_OWT_LIBYUV_DIR}" third_party/libyuv)
 endfunction()
