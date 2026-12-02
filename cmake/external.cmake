@@ -115,6 +115,10 @@ function(link_libabsl target_name)
 endfunction()
 
 # libopenh264
+# Nanogram (as Telegram for macOS 13.3's tg_owt): optional dav1d. When set, the AV1 software decoder
+# (modules/video_coding/codecs/av1/dav1d_decoder.cc, CreateDav1dDecoder) is compiled into tg_owt; the Mac's
+# CallsMediaHelper decodes AV1 with it. The include path holds dav1d/dav1d.h.
+set(TG_OWT_DAV1D_INCLUDE_PATH "" CACHE STRING "Include path for dav1d (optional).")
 set(TG_OWT_OPENH264_INCLUDE_PATH "" CACHE STRING "Include path for openh264.")
 function(link_libopenh264 target_name)
     if (TG_OWT_PACKAGED_BUILD)
