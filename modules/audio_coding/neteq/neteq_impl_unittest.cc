@@ -1360,7 +1360,10 @@ TEST_F(NetEqImplTest, DecodingError) {
   EXPECT_CALL(mock_decoder, Channels()).WillRepeatedly(Return(1));
   EXPECT_CALL(mock_decoder, PacketDuration(_, _))
       .WillRepeatedly(Return(checked_cast<int>(kFrameLengthSamples)));
-  EXPECT_CALL(mock_decoder, ErrorCode()).WillOnce(Return(kDecoderErrorCode));
+  // NANOGRAM PATCH: async decoder. NetEq also asks ErrorCode() when a packet
+  // arrives and when a decode fails, for the async-decoder codes.
+  EXPECT_CALL(mock_decoder, ErrorCode())
+      .WillRepeatedly(Return(kDecoderErrorCode));
   EXPECT_CALL(mock_decoder, HasDecodePlc()).WillOnce(Return(false));
   int16_t dummy_output[kFrameLengthSamples] = {0};
 

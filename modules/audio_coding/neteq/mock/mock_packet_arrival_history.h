@@ -24,7 +24,10 @@ class MockPacketArrivalHistory : public PacketArrivalHistory {
   MockPacketArrivalHistory(const TickTimer* tick_timer)
       : PacketArrivalHistory(tick_timer, 0) {}
 
-  MOCK_METHOD(int, GetDelayMs, (uint32_t rtp_timestamp), (const, override));
+  MOCK_METHOD(int,
+              GetDelayMs,
+              (uint32_t rtp_timestamp, std::optional<uint64_t> arrival_ticks),
+              (const, override));
   MOCK_METHOD(int, GetMaxDelayMs, (), (const, override));
 };
 

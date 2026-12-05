@@ -15,6 +15,7 @@
 #include <cstdint>
 #include <deque>
 #include <map>
+#include <optional>
 
 #include "api/neteq/tick_timer.h"
 #include "rtc_base/numerics/sequence_number_unwrapper.h"
@@ -33,12 +34,15 @@ class PacketArrivalHistory {
   // Insert packet with `rtp_timestamp` into the history. Returns true if the
   // packet was inserted, false if the timestamp is too old or if the timestamp
   // already exists.
-  bool Insert(uint32_t rtp_timestamp, int packet_length_samples);
+  bool Insert(uint32_t rtp_timestamp,
+              int packet_length_samples,
+              std::optional<uint64_t> arrival_ticks = std::nullopt);
 
   // The delay for `rtp_timestamp` at time `now` is calculated as
   // `(now - p.arrival_timestamp) - (rtp_timestamp - p.rtp_timestamp)` where `p`
   // is chosen as the packet arrival in the history that maximizes the delay.
-  virtual int GetDelayMs(uint32_t rtp_timestamp) const;
+  virtual int GetDelayMs(uint32_t rtp_timestamp,
+                         std::optional<uint64_t> arrival_ticks = std::nullopt) const;
 
   // Get the maximum packet arrival delay observed in the history, excluding
   // reordered packets.

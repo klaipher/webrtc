@@ -7,6 +7,25 @@ moved under their date when the app repositories pin them.
 
 ## Unreleased
 
+- NetEq holds playout while an asynchronous audio decoder starts or answers (TGCALLS PATCH: async decoder, port of
+  Telegram's tg_owt `macos-m159` 02724cfc, ef87ba83 and 4538dd6c, which carry 371819cf and 0975ad15 from Telegram for macOS
+  13.3.0). New `AudioDecoder::kTemporarilyUnavailable` (-3) and `kPayloadPending` (-4), reported by a decoder that decodes in
+  another process (the Mac's CallsMediaHelper.xpc). NetEq then queues packets (200 packets / 1 MiB before playout started,
+  the newest 50 after) and replays them from `GetAudio` (at most 1 ms per tick) with their arrival tick
+  (`PacketArrivedInfo::arrival_ticks`, `PacketArrivalHistory::Insert/GetDelayMs`), keeps a pending playout for the next tick,
+  plays held frames outside the output statistics, and conceals a decode still pending after playout started with its expand,
+  without resetting the decoder. Three NANOGRAM PATCH deviations keep in-process decoders as before:
+  `jitter_buffer_packets_received` counts a packet once on arrival (D1), only a replayed packet uses its receive time in the
+  DRED stall check (D2), a first packet is reinitialised before the RED and payload-type checks (D3). No decoder in this tree
+  returns the new codes, so iOS, Android and the Mac with audio isolation off are unchanged (the Mac's
+  `packages/CallsMediaIsolation/tests/neteq_inert.sh` compiles the old and new NetEq and compares 7 scenarios).
+  `NetEqImplTest.DecodingError` allows the extra `ErrorCode()` calls; the `DecisionLogic` tests mock `GetDelayMs(_, _)`.
+- Opus DRED with the weights compiled into libopus (NANOGRAM PATCH): `WebRtcOpus_DnnWeightsBuiltIn()` (`opus_interface`)
+  probes once whether libopus has DRED with built-in weights (a DRED decoder parses the TOC-only packet {0xF8}: 0 with
+  built-in weights, OPUS_UNIMPLEMENTED otherwise). With built-in weights the encoder gives DRED to a positive
+  `dred_duration_10ms` without a blob, and the decoder and `WebRtcOpus_DecoderEnableDred` skip the blob check and
+  `OPUS_SET_DNN_BLOB` (such a libopus refuses it); a blob is ignored. The encoder log says `weights built in|from the blob`.
+  For nanogram-deps OPUS_DRED=ON (all three apps). Telegram's blob path (USE_WEIGHTS_FILE) is kept.
 - Opus encoder with a libopus built without DRED (OPUS_DRED=OFF, the shared options of iOS, macOS and Android): `AudioEncoderOpusImpl::RecreateEncoderInstance` asks for a DRED duration only when one is wanted and falls back to none when libopus refuses it. Telegram's DRED patch (f52456fd65) ran `RTC_CHECK_EQ(WebRtcOpus_SetDredDuration(inst_, d), 0)` unconditionally; a DRED-less libopus answers OPUS_UNIMPLEMENTED (-5) even for 0, so every Opus encoder, and with it every call, aborted (host crash reports of `group_opus_dred_unavailable_test`, which never asks for DRED). A freshly created encoder already has DRED off.
 - Mac: optional dav1d AV1 decoder in `tg_owt` (branch `mac-m159-cmake`, not built), as Telegram for macOS 13.3's tg_owt has it: `TG_OWT_DAV1D_INCLUDE_PATH` (`cmake/external.cmake`; must hold `dav1d/dav1d.h`) compiles `modules/video_coding/codecs/av1/dav1d_decoder.cc`, and `cmake/nanogram_shims.cmake` exposes the headers at `third_party/dav1d/libdav1d/include` (M159's include path). The Mac's `CallsMediaHelper` decodes AV1 with `CreateDav1dDecoder()`; unset, nothing changes. `build-files/mac-cmake.txt` 1,425 sources.
 - Mac CMake build on M159 (branch `mac-m159-cmake`, not built): the source lists in `CMakeLists.txt` and `cmake/libsdkmacos.cmake` follow the M159 tree (files moved, removed and added since M123, e.g. `api/webrtc_sdp.cc`, `api/video/*` from `media/base`, `video/timing/*`, `p2p/dtls/*`, `api/stats/*`, `rtc_base/{crypto_random,clock_aligner,log_sinks,network_monitor_factory}.cc`, `RTCNativeVideo{En,De}coder.mm`, `RTCDtlsFingerprint.mm`, `RTCRtpSource.mm`); every listed file exists in the tree (227 entries of the M123 lists did not), no new duplicates; the Mac list is 1,424 sources (was 1,464), a superset of the iOS M159 BUILD's except dav1d, the UIKit/iOS network-monitor and audio helpers, and two test/fuzzer files. New `cmake/libsframe.cmake`: Cisco's SFrame (`third_party/sframe/src` 6a37f061) as an OBJECT library linked into `tg_owt`, configured as the iOS Bazel `sframe` target (BoringSSL, Chromium's `namespace.h`). Defines: `WEBRTC_WITHOUT_RUST` (the C++ corruption-detection path, as iOS); `WEBRTC_USE_H264_DECODER` dropped (M159 has no such guard; the decoder follows `WEBRTC_USE_H264`, so behaviour is unchanged). `cmake/nanogram_shims.cmake` links `TG_OWT_LIBVPX_INCLUDE_PATH` at `third_party/libvpx/source/libvpx` (M159 includes libvpx by that path). The Linux-only Wayland stub inputs and the empty Apple removal block are gone. `nanogram/gen_build_lists.py` knows `${libsframe_loc}` and any loop variable in the iOS BUILD; `build-files/mac-cmake.txt` regenerated, `BUILD-FILES.md` counts updated. Not checked: `cmake/libabsl.cmake`'s abseil target list against M159's abseil use, and whether the lists are complete enough to link; the Mac build will show both.

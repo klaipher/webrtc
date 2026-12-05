@@ -13,6 +13,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <deque>
 #include <map>
 #include <memory>
 #include <optional>
@@ -90,6 +91,7 @@ class NetEqImpl : public NetEq {
     kDecodedTooMuch,
     kRedundancySplitError,
     kPacketBufferCorruption,
+    kDecoderPending,
   };
 
   struct Dependencies {
@@ -385,6 +387,31 @@ class NetEqImpl : public NetEq {
     Timestamp arrival_time;
   };
   std::optional<NewestPrimaryPacket> newest_primary_;
+  // TGCALLS PATCH: async decoder (tg_owt 02724cfc, ef87ba83, 4538dd6c). While
+  // a decoder that decodes in another process starts or answers, packets wait
+  // in `startup_packets_` (replayed from GetAudio with their arrival tick) and
+  // a decode that is still pending waits in `pending_playout_`; frames played
+  // meanwhile are `held_frame_` and stay out of the output statistics.
+  struct StartupPacket {
+    RTPHeader header;
+    Buffer payload;
+    RtpPacketInfo packet_info;
+    uint64_t arrival_ticks;
+    bool decoder_unavailable;
+  };
+  struct PendingPlayout;
+  int InsertPacketInternal(const RTPHeader& rtp_header,
+                           std::span<const uint8_t> payload,
+                           const RtpPacketInfo& packet_info);
+  bool DecoderStarting(uint8_t payload_type);
+  void DiscardStartupPackets(int payload_type);
+  std::unique_ptr<PendingPlayout> pending_playout_;
+  bool started_playout_ = false;
+  bool held_frame_ = false;
+  std::optional<uint64_t> replay_arrival_ticks_;
+  bool replay_decoder_unavailable_ = false;
+  std::deque<StartupPacket> startup_packets_;
+  size_t startup_bytes_ = 0;
 };
 
 }  // namespace webrtc

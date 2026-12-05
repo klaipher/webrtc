@@ -99,6 +99,9 @@ class NetEqController {
     bool is_cng_or_dtmf;
     bool is_dtx;
     bool buffer_flush;
+    // TGCALLS PATCH: async decoder. The tick the packet arrived at, for a
+    // packet NetEq queued while the decoder was answering and inserts later.
+    std::optional<uint64_t> arrival_ticks;
   };
 
   virtual ~NetEqController() = default;

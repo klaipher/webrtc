@@ -92,7 +92,7 @@ class DecisionLogicTest : public ::testing::Test {
 TEST_F(DecisionLogicTest, NormalOperation) {
   EXPECT_CALL(*mock_delay_manager_, TargetDelayMs())
       .WillRepeatedly(Return(100));
-  EXPECT_CALL(*mock_packet_arrival_history_, GetDelayMs(_))
+  EXPECT_CALL(*mock_packet_arrival_history_, GetDelayMs(_, _))
       .WillRepeatedly(Return(100));
   EXPECT_CALL(*mock_packet_arrival_history_, GetMaxDelayMs())
       .WillRepeatedly(Return(0));
@@ -108,7 +108,7 @@ TEST_F(DecisionLogicTest, NormalOperation) {
 TEST_F(DecisionLogicTest, Accelerate) {
   EXPECT_CALL(*mock_delay_manager_, TargetDelayMs())
       .WillRepeatedly(Return(100));
-  EXPECT_CALL(*mock_packet_arrival_history_, GetDelayMs(_))
+  EXPECT_CALL(*mock_packet_arrival_history_, GetDelayMs(_, _))
       .WillRepeatedly(Return(150));
   EXPECT_CALL(*mock_packet_arrival_history_, GetMaxDelayMs())
       .WillRepeatedly(Return(0));
@@ -124,7 +124,7 @@ TEST_F(DecisionLogicTest, Accelerate) {
 TEST_F(DecisionLogicTest, FastAccelerate) {
   EXPECT_CALL(*mock_delay_manager_, TargetDelayMs())
       .WillRepeatedly(Return(100));
-  EXPECT_CALL(*mock_packet_arrival_history_, GetDelayMs(_))
+  EXPECT_CALL(*mock_packet_arrival_history_, GetDelayMs(_, _))
       .WillRepeatedly(Return(500));
   EXPECT_CALL(*mock_packet_arrival_history_, GetMaxDelayMs())
       .WillRepeatedly(Return(0));
@@ -140,7 +140,7 @@ TEST_F(DecisionLogicTest, FastAccelerate) {
 TEST_F(DecisionLogicTest, PreemptiveExpand) {
   EXPECT_CALL(*mock_delay_manager_, TargetDelayMs())
       .WillRepeatedly(Return(100));
-  EXPECT_CALL(*mock_packet_arrival_history_, GetDelayMs(_))
+  EXPECT_CALL(*mock_packet_arrival_history_, GetDelayMs(_, _))
       .WillRepeatedly(Return(50));
   EXPECT_CALL(*mock_packet_arrival_history_, GetMaxDelayMs())
       .WillRepeatedly(Return(0));

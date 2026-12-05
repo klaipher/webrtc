@@ -796,6 +796,35 @@ int WebRtcOpus_DnnWeightsAreWellFormed(const uint8_t* weights,
   return 1;
 }
 
+// NANOGRAM PATCH: Opus DRED with the weights compiled into libopus (see
+// opus_interface.h). A DRED decoder with its weights parses a TOC-only packet
+// (CELT fullband 20 ms, one empty frame, no padding: no DRED) to 0; one
+// without weights, or a libopus without DRED, answers OPUS_UNIMPLEMENTED.
+// opus_dred_alloc leaves `error` alone on success, so only its result counts.
+int WebRtcOpus_DnnWeightsBuiltIn(void) {
+  static const int built_in = [] {
+    int error = OPUS_OK;
+    OpusDREDDecoder* dred_decoder = opus_dred_decoder_create(&error);
+    if (error != OPUS_OK || !dred_decoder) {
+      return 0;
+    }
+    int result = 0;
+    OpusDRED* dred = opus_dred_alloc(&error);
+    if (dred) {
+      const unsigned char toc_only[1] = {0xF8};
+      int dred_end = 0;
+      result = opus_dred_parse(dred_decoder, dred, toc_only, 1, 48000, 48000,
+                               &dred_end, /*defer_processing=*/0) == 0
+                   ? 1
+                   : 0;
+      opus_dred_free(dred);
+    }
+    opus_dred_decoder_destroy(dred_decoder);
+    return result;
+  }();
+  return built_in;
+}
+
 int16_t WebRtcOpus_EncoderLoadDnnWeights(OpusEncInst* inst,
                                          const uint8_t* weights,
                                          size_t weights_size) {
@@ -814,13 +843,19 @@ int16_t WebRtcOpus_EncoderLoadDnnWeights(OpusEncInst* inst,
 int16_t WebRtcOpus_DecoderEnableDred(OpusDecInst* inst,
                                      const uint8_t* weights,
                                      size_t weights_size) {
+  // NANOGRAM PATCH: with the weights compiled into libopus there is no blob to
+  // check or load (libopus would refuse it); the DRED decoder loads its
+  // built-in model when it is created.
+  const bool built_in = WebRtcOpus_DnnWeightsBuiltIn() == 1;
   if (!inst || !inst->decoder ||
-      !WebRtcOpus_DnnWeightsAreWellFormed(weights, weights_size)) {
+      (!built_in &&
+       !WebRtcOpus_DnnWeightsAreWellFormed(weights, weights_size))) {
     return -1;
   }
   const opus_int32 size = static_cast<opus_int32>(weights_size);
-  if (opus_decoder_ctl(inst->decoder, OPUS_SET_DNN_BLOB(weights, size)) !=
-      OPUS_OK) {
+  if (!built_in &&
+      opus_decoder_ctl(inst->decoder, OPUS_SET_DNN_BLOB(weights, size)) !=
+          OPUS_OK) {
     return -1;
   }
   if (!inst->dred_decoder) {
@@ -829,8 +864,9 @@ int16_t WebRtcOpus_DecoderEnableDred(OpusDecInst* inst,
     if (error != OPUS_OK || !dred_decoder) {
       return -1;
     }
-    if (opus_dred_decoder_ctl(dred_decoder, OPUS_SET_DNN_BLOB(weights, size)) !=
-        OPUS_OK) {
+    if (!built_in &&
+        opus_dred_decoder_ctl(dred_decoder, OPUS_SET_DNN_BLOB(weights, size)) !=
+            OPUS_OK) {
       opus_dred_decoder_destroy(dred_decoder);
       return -1;
     }

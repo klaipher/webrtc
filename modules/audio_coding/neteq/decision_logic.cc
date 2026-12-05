@@ -180,14 +180,15 @@ std::optional<int> DecisionLogic::PacketArrived(int fs_hz,
     delay_constraints_.SetPacketAudioLength(packet_length_samples_ * 1000 /
                                             fs_hz);
   }
-  bool inserted = packet_arrival_history_->Insert(info.main_timestamp,
-                                                  info.packet_length_samples);
+  bool inserted = packet_arrival_history_->Insert(
+      info.main_timestamp, info.packet_length_samples, info.arrival_ticks);
   if (!inserted || packet_arrival_history_->size() < 2) {
     // No meaningful delay estimate unless at least 2 packets have arrived.
     return std::nullopt;
   }
   int arrival_delay_ms =
-      packet_arrival_history_->GetDelayMs(info.main_timestamp);
+      packet_arrival_history_->GetDelayMs(info.main_timestamp,
+                                          info.arrival_ticks);
   bool reordered =
       !packet_arrival_history_->IsNewestRtpTimestamp(info.main_timestamp);
   delay_manager_->Update(arrival_delay_ms, reordered, info);

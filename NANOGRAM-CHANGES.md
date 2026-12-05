@@ -106,5 +106,31 @@ Format: docs/fork-records.md in klaipher/nanogram.
 - Why: Telegram's `TGCALLS PATCH: Opus DRED` checks the call unconditionally; all three apps build libopus with
   OPUS_DRED=OFF, which answers OPUS_UNIMPLEMENTED to every `OPUS_SET_DRED_DURATION`, so every encoder (every call)
   aborted.
-- Upstream: Telegram builds libopus with DRED, so the check holds there. Sync: keep the guard while any app builds
-  libopus without DRED.
+- Upstream: Telegram builds libopus with DRED, so the check holds there. Sync: keep the guard (defensive; since
+  2026-12-05 no app builds libopus without DRED).
+
+### NetEq async-decoder support (TGCALLS PATCH, from tg_owt; 2026-12-05)
+- What: `AudioDecoder::kTemporarilyUnavailable`/`kPayloadPending`, NetEq's startup queue, pending playout, held frames and
+  arrival ticks (see CHANGELOG).
+- Why: the Mac decodes remote Opus in its sandboxed helper; without this NetEq drops packets while the helper starts and
+  counts a late decode as a decoder error.
+- Where: `api/audio_codecs/audio_decoder.h`, `api/neteq/neteq_controller.h`, `modules/audio_coding/neteq/{neteq_impl.h,
+  neteq_impl.cc, decision_logic.cc, packet_arrival_history.h, packet_arrival_history.cc}` and their unit tests. Upstream's
+  code is marked `TGCALLS PATCH: async decoder`; our deviations `NANOGRAM PATCH: async decoder` (D1 ReceivedPacket on
+  arrival, D2 receive time only for replays, D3 reinit before the RED/payload-type checks). The `DecodingError`
+  expectation (`ErrorCode()` WillRepeatedly) is ours: tg_owt builds no gtests.
+- Upstream: Telegram's tg_owt `macos-m159` (02724cfc, ef87ba83, 4538dd6c) on the same telegram-m159 base; not in WebRTC.
+  One in-process difference remains from upstream's parse-before-DTMF order: a RED packet with Opus and an invalid DTMF
+  event (unreachable in Telegram calls).
+- Sync: when Telegram's M159 tree carries the same patch, keep D1-D3 or re-check with the Mac's `tests/neteq_inert.sh`.
+  The VP8 QP hook (tg_owt 6b8027bb) is not ported.
+
+### Opus DRED with the weights compiled into libopus (2026-12-05)
+- What: `WebRtcOpus_DnnWeightsBuiltIn()` (`opus_interface.{h,cc}`); with built-in weights `AudioEncoderOpusImpl` gives DRED
+  to a positive `dred_duration_10ms` without a blob, and `AudioDecoderOpusImpl`/`WebRtcOpus_DecoderEnableDred` skip the blob
+  check and `OPUS_SET_DNN_BLOB`.
+- Why: all three apps build libopus with DRED and its weights compiled in (nanogram-deps `opus/opus-options.sh`), and such a
+  libopus refuses a blob.
+- Where: `modules/audio_coding/codecs/opus/{opus_interface.h,opus_interface.cc,audio_encoder_opus.cc,audio_decoder_opus.cc}`.
+- Upstream: no; Telegram builds `USE_WEIGHTS_FILE` and passes the downloaded blob (kept). Sync: keep after the TGCALLS
+  PATCH; the probe must stay a parse of a TOC-only packet.

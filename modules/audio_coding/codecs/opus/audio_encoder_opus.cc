@@ -683,8 +683,12 @@ bool AudioEncoderOpusImpl::RecreateEncoderInstance() {
                0);
   // TGCALLS PATCH: Opus DRED. libopus is built without its neural weights:
   // DRED only with a blob it loads, else none (and no bitrate set aside).
+  // NANOGRAM PATCH: or with the weights compiled into libopus, blob or not
+  // (such a libopus refuses a blob; WebRtcOpus_DnnWeightsBuiltIn).
   int dred_duration_10ms = config_.dred_duration_10ms;
-  if (dred_duration_10ms > 0 &&
+  const bool dred_weights_built_in =
+      dred_duration_10ms > 0 && WebRtcOpus_DnnWeightsBuiltIn() == 1;
+  if (dred_duration_10ms > 0 && !dred_weights_built_in &&
       (!config_.dnn_weights ||
        WebRtcOpus_EncoderLoadDnnWeights(inst_, config_.dnn_weights->data(),
                                         config_.dnn_weights->size()) != 0)) {
@@ -694,9 +698,10 @@ bool AudioEncoderOpusImpl::RecreateEncoderInstance() {
                         << ": no DRED";
     dred_duration_10ms = 0;
   }
-  // NANOGRAM PATCH: a libopus built without DRED (OPUS_DRED=OFF, the shared options of all three apps) answers
-  // OPUS_UNIMPLEMENTED to every OPUS_SET_DRED_DURATION, 0 included, so the unconditional CHECK aborted every encoder
-  // (every call). The instance was just created above, so DRED is already off; it is asked for only when wanted.
+  // NANOGRAM PATCH: a libopus built without DRED (OPUS_DRED=OFF, the shared options of all three apps until
+  // 2026-12-05) answers OPUS_UNIMPLEMENTED to every OPUS_SET_DRED_DURATION, 0 included, so the unconditional CHECK
+  // aborted every encoder (every call). The instance was just created above, so DRED is already off; it is asked for
+  // only when wanted. Kept as a guard: no app builds libopus without DRED any more.
   if (dred_duration_10ms > 0 &&
       WebRtcOpus_SetDredDuration(inst_, dred_duration_10ms) != 0) {
     RTC_LOG(LS_WARNING)
@@ -711,7 +716,8 @@ bool AudioEncoderOpusImpl::RecreateEncoderInstance() {
                                                                : "")
                      << ", " << bitrate << " bps, in-band FEC "
                      << (config_.fec_enabled ? "on" : "off") << ", "
-                     << config_.frame_size_ms << " ms frames";
+                     << config_.frame_size_ms << " ms frames, weights "
+                     << (dred_weights_built_in ? "built in" : "from the blob");
   }
   if (config_.cbr_enabled) {
     RTC_CHECK_EQ(WebRtcOpus_EnableCbr(inst_), 0);

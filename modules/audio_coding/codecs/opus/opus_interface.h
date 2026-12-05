@@ -417,7 +417,9 @@ int16_t WebRtcOpus_DecoderFree(OpusDecInst* inst);
  * libopus is built without its neural weights (USE_WEIGHTS_FILE): DRED and
  * the neural concealment take them from a blob (the one libopus's
  * dnn/write_lpcnet_weights.c writes), which the caller keeps alive for the
- * encoder's or decoder's lifetime (libopus reads the models in place).
+ * encoder's or decoder's lifetime (libopus reads the models in place),
+ * unless the weights are built in (WebRtcOpus_DnnWeightsBuiltIn, NANOGRAM
+ * PATCH below).
  *
  * WebRtcOpus_DnnWeightsAreWellFormed(...): whether `weights` is such a blob,
  * 4-byte aligned, every record whole. libopus parses a blob without checking
@@ -431,7 +433,8 @@ int16_t WebRtcOpus_DecoderFree(OpusDecInst* inst);
  * WebRtcOpus_DecoderEnableDred(...): gives the decoder the weights (its neural
  * concealment), creates a DRED decoder with them and sets decoder complexity
  * 5 (libopus's neural concealment and DRED decoding need it). Single-stream
- * decoders only. Returns 0 on success, -1 on error (nothing changed).
+ * decoders only. Returns 0 on success, -1 on error (nothing changed). With
+ * the weights built in, `weights` may be null and is ignored.
  *
  * WebRtcOpus_DredParse(...): parses the DRED of `encoded` into `dred`
  * (processed at once, not deferred), looking back at most `max_samples`.
@@ -463,6 +466,21 @@ int WebRtcOpus_DredDecode(OpusDecInst* inst,
                           int offset_samples,
                           int16_t* decoded,
                           int samples_per_channel);
+
+/****************************************************************************
+ * NANOGRAM PATCH: Opus DRED with the weights compiled into libopus.
+ *
+ * WebRtcOpus_DnnWeightsBuiltIn(): 1 when the linked libopus has DRED with its
+ * neural weights compiled in (built without USE_WEIGHTS_FILE, as
+ * nanogram-deps' shared options build it for iOS, macOS and Android), else 0
+ * (no DRED, or a USE_WEIGHTS_FILE build that needs a blob). Such a libopus
+ * answers OPUS_SET_DNN_BLOB with OPUS_UNIMPLEMENTED, so with built-in weights
+ * the encoder (AudioEncoderOpusImpl) and WebRtcOpus_DecoderEnableDred use the
+ * built-in models and ignore any blob (Telegram's blob is written from the
+ * same tables). Probed once per process (a DRED decoder parses a TOC-only
+ * packet: 0 with weights, OPUS_UNIMPLEMENTED without); thread-safe.
+ */
+int WebRtcOpus_DnnWeightsBuiltIn(void);
 
 /****************************************************************************
  * WebRtcOpus_DecoderChannels(...)

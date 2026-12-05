@@ -23,9 +23,11 @@ PacketArrivalHistory::PacketArrivalHistory(const TickTimer* tick_timer,
     : tick_timer_(tick_timer), window_size_ms_(window_size_ms) {}
 
 bool PacketArrivalHistory::Insert(uint32_t rtp_timestamp,
-                                  int packet_length_samples) {
+                                  int packet_length_samples,
+                                  std::optional<uint64_t> arrival_ticks) {
   int64_t arrival_timestamp =
-      tick_timer_->ticks() * tick_timer_->ms_per_tick() * sample_rate_khz_;
+      static_cast<int64_t>(arrival_ticks.value_or(tick_timer_->ticks())) *
+      tick_timer_->ms_per_tick() * sample_rate_khz_;
   PacketArrival packet(timestamp_unwrapper_.Unwrap(rtp_timestamp),
                        arrival_timestamp, packet_length_samples);
   if (IsObsolete(packet)) {
@@ -70,11 +72,14 @@ void PacketArrivalHistory::Reset() {
   timestamp_unwrapper_.Reset();
 }
 
-int PacketArrivalHistory::GetDelayMs(uint32_t rtp_timestamp) const {
+int PacketArrivalHistory::GetDelayMs(
+    uint32_t rtp_timestamp,
+    std::optional<uint64_t> arrival_ticks) const {
   int64_t unwrapped_rtp_timestamp =
       timestamp_unwrapper_.PeekUnwrap(rtp_timestamp);
   int64_t current_timestamp =
-      tick_timer_->ticks() * tick_timer_->ms_per_tick() * sample_rate_khz_;
+      static_cast<int64_t>(arrival_ticks.value_or(tick_timer_->ticks())) *
+      tick_timer_->ms_per_tick() * sample_rate_khz_;
   PacketArrival packet(unwrapped_rtp_timestamp, current_timestamp,
                        /*duration_ms=*/0);
   return GetPacketArrivalDelayMs(packet);

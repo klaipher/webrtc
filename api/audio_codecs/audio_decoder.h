@@ -32,7 +32,15 @@ class AudioDecoder {
   };
 
   // Used by PacketDuration below. Save the value -1 for errors.
-  enum { kNotImplemented = -2 };
+  // TGCALLS PATCH: async decoder. ErrorCode() of a decoder that decodes in
+  // another process: kTemporarilyUnavailable while it starts or reconnects,
+  // kPayloadPending while an answer is outstanding. NetEq then holds the
+  // packet or the playout and retries; no in-process decoder returns them.
+  enum {
+    kNotImplemented = -2,
+    kTemporarilyUnavailable = -3,
+    kPayloadPending = -4
+  };
 
   AudioDecoder() = default;
   virtual ~AudioDecoder() = default;
