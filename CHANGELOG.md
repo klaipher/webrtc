@@ -7,6 +7,7 @@ moved under their date when the app repositories pin them.
 
 ## Unreleased
 
+- macOS audio capture ignores an empty input buffer (port of Telegram's tg_owt `macos-m159` 5f2a66e2, Telegram for macOS 13.4.0, which carries be15cd19 from its M122 tree): `AudioDeviceMac::implInDeviceIOProc` returns 0 when the device hands it no buffer (`mNumberBuffers == 0`) or a buffer without data (`mData == NULL`), instead of copying `mDataByteSize` worth of samples from a missing or null buffer into the capture ring buffer (a crash in calls). The check runs after the stop and `_recording` checks, so stopping capture is unchanged. macOS only.
 - libsrtp 448c27f9 (v2.8.2) -> 64e5ecf1 (cisco/libsrtp tag v2.8.3, 2026-12-04), `libsrtp_config/config.h` version strings 2.8.3. 2.8.3 adds one fix (#857, 9838277a): `srtp_unprotect_aead` returns `srtp_err_status_parse_err` for a packet that uses cryptex while RFC 6904 header-extension encryption is on, instead of walking header elements from a pointer that, after cryptex unprotect, addresses the last CSRC and is not bounded by the packet (an out-of-bounds read). The non-AEAD path already failed this way. No source file was added or removed, so the build lists are unchanged.
 - NetEq holds playout while an asynchronous audio decoder starts or answers (TGCALLS PATCH: async decoder, port of
   Telegram's tg_owt `macos-m159` 02724cfc, ef87ba83 and 4538dd6c, which carry 371819cf and 0975ad15 from Telegram for macOS

@@ -73,6 +73,15 @@ Format: docs/fork-records.md in klaipher/nanogram.
   or WebRTC's own version with its own tests), so they are no longer differences.
 - Upstream: tg_owt only.
 
+### macOS capture ignores empty input buffers (2026-12-06)
+- What: `AudioDeviceMac::implInDeviceIOProc` returns 0 when the input `AudioBufferList` has no buffer
+  (`mNumberBuffers == 0`) or its buffer has no data (`mData == NULL`), after the stop and `_recording` checks.
+- Where: `modules/audio_device/mac/audio_device_mac.cc`.
+- Why: a device can call the IOProc with an empty list; the copy into the capture ring buffer then read a null or
+  missing buffer and crashed the call.
+- Upstream: Telegram's tg_owt `macos-m159` 5f2a66e2 (Telegram for macOS 13.4.0; be15cd19 in its M122 tree), byte for
+  byte; not in WebRTC or `telegram-m159`. Sync: drop when the base carries the same check.
+
 ### CMake libyuv list follows the single libyuv
 - What: `cmake/libyuv.cmake` no longer names `include/libyuv/macros_msa.h` and `source/{compare,rotate,row,scale}_msa.cc`, and the remove_target_sources block for them is gone.
 - Why: libyuv 947f5326 (klaipher/libyuv, used through TG_OWT_LIBYUV_DIR by the Mac build) has no MSA files; `remove_target_sources` only marks them header-only, CMake still needs them to exist, so configure failed.

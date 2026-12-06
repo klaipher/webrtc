@@ -2262,6 +2262,10 @@ OSStatus AudioDeviceMac::implInDeviceIOProc(const AudioBufferList* inputData,
     return 0;
   }
 
+  if (inputData->mNumberBuffers == 0 || inputData->mBuffers->mData == NULL) {
+    return 0;
+  }
+
   size_t bufSizeSamples = _captureBuffer.AvailableToRead();
 
   int32_t captureDelayUs =
