@@ -134,7 +134,7 @@ Format: docs/fork-records.md in klaipher/nanogram.
   One in-process difference remains from upstream's parse-before-DTMF order: a RED packet with Opus and an invalid DTMF
   event (unreachable in Telegram calls).
 - Sync: when Telegram's M159 tree carries the same patch, keep D1-D3 or re-check with the Mac's `tests/neteq_inert.sh`.
-  The VP8 QP hook (tg_owt 6b8027bb) is not ported.
+  The VP8 QP hook (tg_owt 6b8027bb) is its own section below.
 
 ### Opus DRED with the weights compiled into libopus (2026-12-05)
 - What: `WebRtcOpus_DnnWeightsBuiltIn()` (`opus_interface.{h,cc}`); with built-in weights `AudioEncoderOpusImpl` gives DRED
@@ -145,3 +145,14 @@ Format: docs/fork-records.md in klaipher/nanogram.
 - Where: `modules/audio_coding/codecs/opus/{opus_interface.h,opus_interface.cc,audio_encoder_opus.cc,audio_decoder_opus.cc}`.
 - Upstream: no; Telegram builds `USE_WEIGHTS_FILE` and passes the downloaded blob (kept). Sync: keep after the TGCALLS
   PATCH; the probe must stay a parse of a TOC-only packet.
+
+### Decoder factories can skip the receive-side VP8 QP parse (2026-12-06)
+- What: `VideoDecoderFactory::ShouldParseReceiveQp()` (virtual, `const`, true by default); `VideoReceiveStream2` parses
+  the QP of a received VP8 frame (`vp8::GetQp`, for `OnPreDecode` stats) only when the stream's decoder factory returns
+  true, and reports QP -1 otherwise.
+- Where: `api/video_codecs/video_decoder_factory.h`, `video/video_receive_stream2.cc` (both blob-identical to tg_owt
+  `macos-m159` after 6b8027bb).
+- Why: the Mac decodes remote video in its sandboxed helper; with this its decoder factory can keep the app process from
+  parsing remote VP8 bitstreams at all. A factory that does not override it behaves as before.
+- Upstream: Telegram's tg_owt `macos-m159` 6b8027bb (the API half of 21dfc1e2 in its M122 tree); not in WebRTC or
+  `telegram-m159`. Sync: keep the default true; drop when the base carries the same hook.

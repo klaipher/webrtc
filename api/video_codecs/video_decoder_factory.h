@@ -67,6 +67,8 @@ class RTC_EXPORT VideoDecoderFactory {
   virtual std::unique_ptr<VideoDecoder> Create(
       const Environment& env,
       const SdpVideoFormat& format) = 0;
+
+  virtual bool ShouldParseReceiveQp() const { return true; }
 };
 
 }  // namespace webrtc
