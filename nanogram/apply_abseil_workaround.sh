@@ -1,6 +1,7 @@
 #!/bin/sh
 # Guarded Apple Clang workaround for the pinned abseil (written for 20260817.0; applies unchanged to
-# d9b93ccc, the M159 pin; see NANOGRAM-CHANGES.md). Telegram-iOS 13.5 builds d9b93ccc without it.
+# klaipher/abseil-cpp nanogram (d9b93ccc + Telegram-iOS 13.5 options.h); see NANOGRAM-CHANGES.md).
+# Telegram-iOS 13.5 builds d9b93ccc without it.
 # Copies the pristine abseil tree to <out> (the submodule is never edited) and
 # disables ABSL_ATTRIBUTE_LIFETIME_BOUND there. Only run it if an Apple Clang
 # build of third_party/abseil-cpp fails on lifetimebound; then pass

@@ -1,8 +1,9 @@
-# Official upstream dependencies of this tree, one pin each. Consumers (the Nanogram
-# iOS/macOS/Android apps) must use the same commits; nested submodules are shallow.
+# Upstream dependencies of this tree, one pin each (abseil-cpp is klaipher/abseil-cpp nanogram, the rest are official).
+# Consumers (the Nanogram iOS/macOS/Android apps) must use the same commits; nested submodules are shallow.
 [submodule "third_party/abseil-cpp"]
 	path = third_party/abseil-cpp
-	url = https://github.com/abseil/abseil-cpp.git
+	url = https://github.com/klaipher/abseil-cpp.git
+	branch = nanogram
 	shallow = true
 [submodule "third_party/libsrtp"]
 	path = third_party/libsrtp

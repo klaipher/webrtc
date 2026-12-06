@@ -1,5 +1,6 @@
-# Nanogram: abseil is the official abseil-cpp commit d9b93ccc (2026-11-03, the revision Chromium vendors for
-# WebRTC M159 and Telegram-iOS 13.5 ships; third_party/abseil-cpp, one pin for iOS, macOS and Android) and is
+# Nanogram: abseil is klaipher/abseil-cpp nanogram (d9b93ccc + Telegram-iOS 13.5 options.h; d9b93ccc is 2026-11-03,
+# the revision Chromium vendors for WebRTC M159 and Telegram-iOS 13.5 ships; third_party/abseil-cpp, one pin for iOS,
+# macOS and Android) and is
 # built with its own CMake project. tg_owt's hand-maintained list of absl .cc files (written for 20240116)
 # does not match this layout. The target list below is the one the Android app builds
 # (TMessagesProj/jni/CMakeLists.txt, webrtc_absl).

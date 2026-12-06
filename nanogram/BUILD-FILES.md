@@ -42,7 +42,7 @@ all three lists) once Android's M159 list is in this form.
 - **Defines.** `WEBRTC_USE_H264` on every platform that links FFmpeg (M159 has no `WEBRTC_USE_H264_DECODER` gate;
   the FFmpeg decoder is built whenever `WEBRTC_USE_H264` is). Android adds `WEBRTC_ANDROID WEBRTC_LINUX WEBRTC_POSIX`, and
   drops `WEBRTC_HAVE_USRSCTP`, `__Userspace__`, `SCTP_*` (usrsctp is not part of any build any more).
-- **Include roots.** The repository root, plus: `third_party/abseil-cpp` (abseil-cpp d9b93ccc, the M159 pin),
+- **Include roots.** The repository root, plus: `third_party/abseil-cpp` (klaipher/abseil-cpp `nanogram`: d9b93ccc + Telegram-iOS 13.5 options.h),
   `third_party/sframe`, `third_party/sframe/src/include` (cisco/sframe 6a37f061 includes `<namespace.h>` and
   `<sframe/...>`; build it with `-DBORINGSSL` against BoringSSL), `third_party/libsrtp/include`, `third_party/libsrtp/crypto/include`, `third_party/libsrtp_config` (the one
   `config.h`, needs `-DHAVE_CONFIG_H`), `third_party/crc32c/src/include`, (there is no libevent: Android uses the stdlib task queue, `task_queue_stdlib.cc`). Android also needs `nanogram/android-generated` as an include root (the generated headers include `third_party/jni_zero/...`, which resolves from the repository root).
