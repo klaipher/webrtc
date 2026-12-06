@@ -11,9 +11,9 @@ Format: docs/fork-records.md in klaipher/nanogram.
 
 ### Dependencies: official pins as submodules
 - What: `.gitmodules` pins each official library once (shallow): abseil-cpp d9b93ccc (2026-11-03, the revision
-  Chromium vendors for WebRTC M159 and Telegram-iOS 13.5 ships), cisco/libsrtp v2.8.2 (448c27f9), google/crc32c
+  Chromium vendors for WebRTC M159 and Telegram-iOS 13.5 ships), cisco/libsrtp v2.8.3 (64e5ecf1), google/crc32c
   21fc8ef3, cisco/sframe 6a37f061 (the revision M159's `DEPS` pins; no release contains it). Glue carried here:
-  `third_party/libsrtp_config/config.h` (GCM, OPENSSL, CPU_CISC, version 2.8.2) and `third_party/sframe/namespace.h`
+  `third_party/libsrtp_config/config.h` (GCM, OPENSSL, CPU_CISC, version 2.8.3) and `third_party/sframe/namespace.h`
   (Chromium's, names the namespace `sframe`; blob-identical to the one Telegram-iOS vendors). Snapshots under
   `third_party/`: pffft, rnnoise (the Chromium VAD weights), jni_zero. usrsctp and libevent are gone.
 - Why: a fix in shared native code has to land once and reach every app; the apps build these instead of their own
@@ -22,9 +22,11 @@ Format: docs/fork-records.md in klaipher/nanogram.
   (those drop `[[deprecated]]`, set `ABSL_OPTION_HARDENED 1` and `ABSL_OPTION_USE_STD_SOURCE_LOCATION 0`, and redefine
   `ABSL_ATTRIBUTE_NORETURN`/`ABSL_MUST_USE_RESULT`, which nothing here or in tgcalls uses); every consumer compiles
   WebRTC with `-w`, so only the hardening option changes behaviour (Telegram's build aborts on absl container bounds
-  errors, ours does not). libsrtp is v2.8.2 where Telegram ships v2.8.0: 2.8.2 adds the RTP unprotect length check
+  errors, ours does not). libsrtp is v2.8.3 where Telegram ships v2.8.0: 2.8.2 adds the RTP unprotect length check
   (3adaf11: a short AES-GCM packet with MKI wrapped the length and the decrypt read past the buffer) and the cryptex
-  API fixes of 2.8.1. crc32c stays at 21fc8ef3 as in Telegram-iOS 13.5 (M159's `DEPS` names 2bbb3be4; no app ships it).
+  API fixes of 2.8.1; 2.8.3 (#857) rejects cryptex together with RFC 6904 header encryption in `srtp_unprotect_aead`
+  (the header walk read past the packet). crc32c stays at 21fc8ef3 as in Telegram-iOS 13.5 (M159's `DEPS` names
+  2bbb3be4; no app ships it).
 - Upstream: n/a. Sync: compare each pin with what the Telegram-iOS release vendors under `third-party/webrtc/` and
   with M159's `DEPS`; the Apple Clang lifetimebound fallback (`patches/abseil-20260817-disable-lifetimebound.patch`,
   `nanogram/apply_abseil_workaround.sh`) applies unchanged to d9b93ccc and is off by default.
@@ -56,7 +58,7 @@ Format: docs/fork-records.md in klaipher/nanogram.
   follows Telegram-Android's own M159 source list (`TMessagesProj/jni/voip/webrtc_sources.cmake` there). On a WebRTC
   update take Telegram-Android's Java, jni_zero and generated glue again and re-check the four guards.
 - Behaviour jumps to test: WebRTC M123 -> M159 on every platform (call matrix: 1:1 and group calls, SRTP incl. GCM,
-  H.264/H.265/VP8/VP9/AV1, data channels, reflector candidates, iOS/Mac audio devices); libsrtp 2.5.0 -> 2.8.2; abseil
+  H.264/H.265/VP8/VP9/AV1, data channels, reflector candidates, iOS/Mac audio devices); libsrtp 2.5.0 -> 2.8.3; abseil
   20260817.0 -> d9b93ccc; Apple Clang vs `ABSL_ATTRIBUTE_LIFETIME_BOUND`.
 - Not carried, on purpose: Windows/Linux/FreeBSD desktop-app edits, the system-libsrtp option, Telegram's `FileLog`
   debug counters, Android's commented-out AVX2 dispatch (use `-mavx2 -mfma`), the debug-log hunks (M159 has none),
