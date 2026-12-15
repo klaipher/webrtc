@@ -169,3 +169,11 @@ Format: docs/fork-records.md in klaipher/nanogram.
   parsing remote VP8 bitstreams at all. A factory that does not override it behaves as before.
 - Upstream: Telegram's tg_owt `macos-m159` 6b8027bb (the API half of 21dfc1e2 in its M122 tree); not in WebRTC or
   `telegram-m159`. Sync: keep the default true; drop when the base carries the same hook.
+
+### A raised start bitrate seeds the loss-based BWE v2 estimate (2026-12-15)
+- What: `SendSideBandwidthEstimation::SetBitrates` (the path of `Call::SetClientBitratePreferences` with a start bitrate) now calls
+  `LossBasedBweV2::SeedBandwidthEstimate` (new) when the loss-based estimator is ready and the requested start bitrate is above its
+  current result; the seed is capped at the configured maximum and clears HOLD, padding and the increase window. Upstream resets only
+  the delay-based limit, so a loss-based HOLD at an old low rate wins on the next feedback and blocks probing (tgcalls raises the start
+  bitrate when a camera turns on after audio-only). No change at call start (the estimator has no observations yet) and none for a
+  lower or equal start bitrate. A lossy link can overshoot once until the next observations pull the estimate down.
