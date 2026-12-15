@@ -241,6 +241,28 @@ TEST_F(LossBasedBweV2Test,
       DataRate::KilobitsPerSec(100));
 }
 
+TEST_F(LossBasedBweV2Test, SeedRestartsEstimateFromRaisedStartBitrate) {
+  std::vector<PacketResult> enough_feedback =
+      CreatePacketResultsWithReceivedPackets(
+          /*first_packet_timestamp=*/Timestamp::Zero());
+  FieldTrials key_value_config = Config(/*enabled=*/true, /*valid=*/true);
+  LossBasedBweV2 estimator(&key_value_config);
+
+  estimator.SetBandwidthEstimate(DataRate::KilobitsPerSec(79));
+  estimator.UpdateBandwidthEstimate(
+      enough_feedback, /*delay_based_estimate=*/DataRate::KilobitsPerSec(79),
+      /*in_alr=*/false);
+  ASSERT_TRUE(estimator.IsReady());
+  EXPECT_LE(estimator.GetLossBasedResult().bandwidth_estimate,
+            DataRate::KilobitsPerSec(79));
+
+  estimator.SeedBandwidthEstimate(DataRate::KilobitsPerSec(600));
+  EXPECT_EQ(estimator.GetLossBasedResult().bandwidth_estimate,
+            DataRate::KilobitsPerSec(600));
+  EXPECT_EQ(estimator.GetLossBasedResult().state,
+            LossBasedState::kDelayBasedEstimate);
+}
+
 TEST_F(LossBasedBweV2Test,
        BandwidthEstimateGivenInitializationAndThenFeedback) {
   std::vector<PacketResult> enough_feedback =

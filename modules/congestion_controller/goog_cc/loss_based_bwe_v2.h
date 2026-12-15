@@ -76,6 +76,14 @@ class LossBasedBweV2 {
                                DataRate delay_based_estimate,
                                bool in_alr);
 
+  // Nanogram: the application raised the start bitrate (a 1:1 call turning its
+  // camera on after audio only). Restarts the loss-limited estimate from
+  // `bandwidth_estimate` and clears HOLD, padding and the increase window, so a
+  // HOLD entered at the old audio-only rate no longer caps the send rate on the
+  // next feedback. Only meant for a raise; the estimator then re-learns loss
+  // from the next observations.
+  void SeedBandwidthEstimate(DataRate bandwidth_estimate);
+
   // For unit testing only.
   void SetBandwidthEstimate(DataRate bandwidth_estimate);
 

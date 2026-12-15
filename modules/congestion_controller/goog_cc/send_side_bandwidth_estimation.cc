@@ -242,6 +242,17 @@ void SendSideBandwidthEstimation::SetBitrates(
     Timestamp at_time) {
   SetMinMaxBitrate(min_bitrate, max_bitrate);
   if (send_bitrate) {
+    // Nanogram: SetSendBitrate resets only the delay-based limit. A loss-based
+    // v2 estimate that already has data (for example HOLD at the audio-only
+    // rate) would override a raised start bitrate on the next feedback and
+    // block probing, so seed it with the raise.
+    if (loss_based_bandwidth_estimator_v2_->IsReady() &&
+        *send_bitrate >
+            loss_based_bandwidth_estimator_v2_->GetLossBasedResult()
+                .bandwidth_estimate) {
+      loss_based_bandwidth_estimator_v2_->SeedBandwidthEstimate(
+          std::min(*send_bitrate, max_bitrate_configured_));
+    }
     SetSendBitrate(*send_bitrate, at_time);
   }
 }

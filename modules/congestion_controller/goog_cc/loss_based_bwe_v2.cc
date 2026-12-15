@@ -168,6 +168,23 @@ void LossBasedBweV2::SetBandwidthEstimate(DataRate bandwidth_estimate) {
   }
 }
 
+void LossBasedBweV2::SeedBandwidthEstimate(DataRate bandwidth_estimate) {
+  if (!IsValid(bandwidth_estimate)) {
+    RTC_LOG(LS_WARNING) << "The bandwidth estimate must be finite: "
+                        << ToString(bandwidth_estimate);
+    return;
+  }
+  current_best_estimate_.loss_limited_bandwidth = bandwidth_estimate;
+  loss_based_result_ = {.bandwidth_estimate = bandwidth_estimate,
+                        .state = LossBasedState::kDelayBasedEstimate};
+  last_hold_info_ = {.timestamp = Timestamp::MinusInfinity(),
+                     .duration = kInitHoldDuration,
+                     .rate = DataRate::PlusInfinity()};
+  last_padding_info_ = PaddingInfo();
+  recovering_after_loss_timestamp_ = Timestamp::MinusInfinity();
+  bandwidth_limit_in_current_window_ = DataRate::PlusInfinity();
+}
+
 void LossBasedBweV2::SetMinMaxBitrate(DataRate min_bitrate,
                                       DataRate max_bitrate) {
   if (IsValid(min_bitrate)) {
