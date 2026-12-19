@@ -2294,11 +2294,9 @@ PRIVATE
     modules/desktop_capture/screen_capture_frame_queue.h
     modules/desktop_capture/screen_capturer_helper.cc
     modules/desktop_capture/screen_capturer_helper.h
-    modules/desktop_capture/screen_capturer_darwin.mm
     modules/desktop_capture/screen_capturer_linux.cc
     modules/desktop_capture/screen_capturer_win.cc
     modules/desktop_capture/window_capturer_linux.cc
-    modules/desktop_capture/window_capturer_mac.mm
     modules/desktop_capture/window_capturer_win.cc
     modules/desktop_capture/window_finder.cc
     modules/desktop_capture/window_finder.h
@@ -2364,17 +2362,13 @@ PRIVATE
     modules/portal/xdg_session_details.h
 
     # mac specific
+    # Nanogram: no screen or window capturer of our own on the Mac (CGDisplayStream, CGWindowListCreateImage and
+    # CGDisplayCreateImage are obsoleted in macOS 15); this file defines the two factory functions instead of
+    # screen_capturer_darwin.mm and window_capturer_mac.mm. See nanogram/mac/desktop_capture_stubs.mm.
+    nanogram/mac/desktop_capture_stubs.mm
     modules/desktop_capture/mac/desktop_configuration.mm
-    modules/desktop_capture/mac/desktop_frame_cgimage.h
-    modules/desktop_capture/mac/desktop_frame_cgimage.mm
     modules/desktop_capture/mac/desktop_frame_iosurface.h
     modules/desktop_capture/mac/desktop_frame_iosurface.mm
-    modules/desktop_capture/mac/desktop_frame_provider.h
-    modules/desktop_capture/mac/desktop_frame_provider.mm
-    modules/desktop_capture/mac/desktop_frame_utils.cc
-    modules/desktop_capture/mac/desktop_frame_utils.h
-    modules/desktop_capture/mac/screen_capturer_mac.h
-    modules/desktop_capture/mac/screen_capturer_mac.mm
     modules/desktop_capture/mac/screen_capturer_sck.h
     modules/desktop_capture/mac/screen_capturer_sck.mm
 
@@ -2660,6 +2654,7 @@ endif()
 
 if (NOT APPLE)
     remove_target_sources(tg_owt ${webrtc_loc}
+        nanogram/mac/desktop_capture_stubs.mm
         rtc_base/task_queue_gcd.cc
         rtc_base/task_queue_gcd.h
         rtc_base/mac_ifaddrs_converter.cc

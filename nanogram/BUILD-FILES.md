@@ -15,7 +15,7 @@ libyuv, system libraries) are printed to stderr by the script and are not listed
 
 | Platform | Build file | Sources | List |
 |---|---|---|---|
-| macOS | `CMakeLists.txt` + `cmake/*.cmake` (this repository) | 1,425 (M159; with the optional dav1d decoder) | `build-files/mac-cmake.txt` |
+| macOS | `CMakeLists.txt` + `cmake/*.cmake` (this repository) | 1,420 (M159; with the optional dav1d decoder) | `build-files/mac-cmake.txt` |
 | Android | `TMessagesProj/jni/voip/CMakeLists.txt` (app) | 1,343 (M123 list) | `build-files/android-cmake.txt` |
 | iOS | `third-party/webrtc/BUILD` (app) | 1,288 (M123 list; the 13.5 M159 BUILD names 1,252) | `build-files/ios-bazel.txt` |
 
@@ -33,6 +33,17 @@ all three lists) once Android's M159 list is in this form.
   audio device (moved to the Android app for M159),
   `rtc_base/ifaddrs_android.cc`, test utilities
   (`virtual_socket_server`, `nat_*`, `fake_clock`, ...), `audio/voip`.
+
+## macOS: no screen or window capturer of our own
+
+The macOS list does not contain `mac/screen_capturer_mac.mm`, `mac/desktop_frame_cgimage.mm`, `mac/desktop_frame_provider.mm`,
+`mac/desktop_frame_utils.cc`, `screen_capturer_darwin.mm` and `window_capturer_mac.mm`: they grab pixels with
+CGDisplayStream, CGWindowListCreateImage and CGDisplayCreateImage, which are obsoleted in macOS 15, so the Mac build can be
+compiled for macOS 26. `nanogram/mac/desktop_capture_stubs.mm` defines the two factory functions they used to define
+(`CreateRawScreenCapturer` returns the ScreenCaptureKit capturer only when the caller turns it on, `CreateRawWindowCapturer`
+returns null). `mac/screen_capturer_sck.mm`, `mac/desktop_frame_iosurface.mm` and the window list helpers stay. tgcalls takes
+tiles, preview and sharing through ScreenCaptureKit itself. `nanogram/test_mac_no_legacy_capture.py` guards the list. The
+iOS and Android lists have no desktop-capture files and are unchanged.
 
 ## Per-platform build settings (what is not in the file lists)
 

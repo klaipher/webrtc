@@ -667,13 +667,9 @@ modules/desktop_capture/linux/x11/x_server_pixel_buffer.cc
 modules/desktop_capture/linux/x11/x_window_property.cc
 modules/desktop_capture/mac/desktop_configuration.mm
 modules/desktop_capture/mac/desktop_configuration_monitor.cc
-modules/desktop_capture/mac/desktop_frame_cgimage.mm
 modules/desktop_capture/mac/desktop_frame_iosurface.mm
-modules/desktop_capture/mac/desktop_frame_provider.mm
-modules/desktop_capture/mac/desktop_frame_utils.cc
 modules/desktop_capture/mac/full_screen_mac_application_handler.cc
 modules/desktop_capture/mac/sck_picker_handle.mm
-modules/desktop_capture/mac/screen_capturer_mac.mm
 modules/desktop_capture/mac/screen_capturer_sck.mm
 modules/desktop_capture/mac/window_list_utils.cc
 modules/desktop_capture/mouse_cursor.cc
@@ -683,7 +679,6 @@ modules/desktop_capture/mouse_cursor_monitor_null.cc
 modules/desktop_capture/mouse_cursor_monitor_win.cc
 modules/desktop_capture/resolution_tracker.cc
 modules/desktop_capture/rgba_color.cc
-modules/desktop_capture/screen_capturer_darwin.mm
 modules/desktop_capture/screen_capturer_helper.cc
 modules/desktop_capture/screen_capturer_linux.cc
 modules/desktop_capture/screen_capturer_null.cc
@@ -722,7 +717,6 @@ modules/desktop_capture/win/wgc_desktop_frame.cc
 modules/desktop_capture/win/window_capture_utils.cc
 modules/desktop_capture/win/window_capturer_win_gdi.cc
 modules/desktop_capture/window_capturer_linux.cc
-modules/desktop_capture/window_capturer_mac.mm
 modules/desktop_capture/window_capturer_null.cc
 modules/desktop_capture/window_capturer_win.cc
 modules/desktop_capture/window_finder.cc
@@ -950,6 +944,7 @@ modules/video_coding/utility/vp9_uncompressed_header_parser.cc
 modules/video_coding/video_codec_initializer.cc
 modules/video_coding/video_coding_defines.cc
 modules/video_coding/video_receiver2.cc
+nanogram/mac/desktop_capture_stubs.mm
 net/dcsctp/packet/chunk/abort_chunk.cc
 net/dcsctp/packet/chunk/chunk.cc
 net/dcsctp/packet/chunk/cookie_ack_chunk.cc
