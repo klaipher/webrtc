@@ -177,3 +177,10 @@ Format: docs/fork-records.md in klaipher/nanogram.
   the delay-based limit, so a loss-based HOLD at an old low rate wins on the next feedback and blocks probing (tgcalls raises the start
   bitrate when a camera turns on after audio-only). No change at call start (the estimator has no observations yet) and none for a
   lower or equal start bitrate. A lossy link can overshoot once until the next observations pull the estimate down.
+
+### Mac build without the obsoleted screen and window capturers (2026-12-19, 1987226)
+- What: the Mac CMake source list drops `mac/screen_capturer_mac.mm`, `desktop_frame_cgimage.mm`, `desktop_frame_provider.mm`, `desktop_frame_utils.cc`, `screen_capturer_darwin.mm` and `window_capturer_mac.mm`. `nanogram/mac/desktop_capture_stubs.mm` defines `DesktopCapturer::CreateRawScreenCapturer` (ScreenCaptureKit capturer only when a caller allows it) and `CreateRawWindowCapturer` (null). `desktop_frame_iosurface.mm` and `screen_capturer_sck.mm` stay. Upstream source files are not edited.
+- Why: those files call `CGDisplayStream*`, `CGWindowListCreateImage*` and `CGDisplayCreateImage`, obsoleted in macOS 15; without them the Mac build can use the app's macOS 26 target instead of a literal 14.0.
+- Where: `CMakeLists.txt`, `nanogram/build-files/mac-cmake.txt`, `nanogram/BUILD-FILES.md`, `nanogram/mac/desktop_capture_stubs.mm`, test `nanogram/test_mac_no_legacy_capture.py`.
+- Upstream: no (Nanogram's callers use ScreenCaptureKit through tgcalls).
+- Sync: after an upstream import regenerate the Mac list with the script in BUILD-FILES.md, keep the six files out and the stubs in; run `nanogram/test_mac_no_legacy_capture.py`.
