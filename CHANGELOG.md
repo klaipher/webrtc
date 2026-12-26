@@ -7,6 +7,10 @@ moved under their date when the app repositories pin them.
 
 ## Unreleased
 
+- 2026-12-26, Android simulcast in group calls (Telegram-Android 13.4.6, 4a0740dc): `HardwareVideoEncoder.encodeTextureBuffer`
+  makes its own EGL surface current for every frame, marked `// Telegram:`. tgcalls' `SimulcastEncoderAdapter` runs one hardware
+  encoder per layer on the same thread; without it only the encoder initialised last stayed bound, so the other layers swapped an
+  unbound surface and sent no frames. Java only: iOS and macOS compile nothing new.
 - 2026-12-19, Mac build without the obsoleted capturers (r1219, 1987226): the Mac CMake list no longer names
   `mac/screen_capturer_mac.mm`, `desktop_frame_cgimage.mm`, `desktop_frame_provider.mm`, `desktop_frame_utils.cc`,
   `screen_capturer_darwin.mm` and `window_capturer_mac.mm` (they use `CGDisplayStream*`, `CGWindowListCreateImage*` and

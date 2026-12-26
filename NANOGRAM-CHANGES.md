@@ -52,8 +52,9 @@ Format: docs/fork-records.md in klaipher/nanogram.
     root (`CMakeLists.txt`, `cmake/`). The OpenSSL accessor change, the timer clamp in `audio_device_buffer.cc` and
     the other include fixes are no longer differences: M159 has its own.
   - Android: Telegram-Android 13.4's M159 Android port. The Android Java (`sdk/android`, `rtc_base/java`) is M159's,
-    as f52456fd65 has it, plus Telegram's four crash guards (marked `// Telegram:`: `Camera2Session` capture errors,
-    `SurfaceTextureHelper.updateTexImage`, `YuvConverter.convert`, `AndroidVideoDecoder.copyI420Buffer`); the jni_zero
+    as f52456fd65 has it, plus Telegram's five patches (marked `// Telegram:`: `Camera2Session` capture errors,
+    `SurfaceTextureHelper.updateTexImage`, `YuvConverter.convert`, `AndroidVideoDecoder.copyI420Buffer`, and
+    `HardwareVideoEncoder.encodeTextureBuffer`, which binds its own EGL surface for each simulcast layer); the jni_zero
     runtime (`third_party/jni_zero`, C++ and Java) and the generated JNI glue (`nanogram/android-generated`, headers and
     Java) are Telegram-Android 13.4's. The M123-era Android pieces Telegram moved out of WebRTC for M159 are gone from
     this tree as well: the legacy Java/OpenSL ES audio device (`modules/audio_device/android`, its `audio_device_impl`
@@ -68,7 +69,7 @@ Format: docs/fork-records.md in klaipher/nanogram.
   to regenerate (`gen_build_lists.py`) before the Android pin moves. The Mac build keeps
   `WEBRTC_INCLUDE_INTERNAL_AUDIO_DEVICE` for `audio_device_impl.cc` and now builds Cisco's SFrame (`cmake/libsframe.cmake`). Android
   follows Telegram-Android's own M159 source list (`TMessagesProj/jni/voip/webrtc_sources.cmake` there). On a WebRTC
-  update take Telegram-Android's Java, jni_zero and generated glue again and re-check the four guards.
+  update take Telegram-Android's Java, jni_zero and generated glue again and re-check the five patches.
 - Behaviour jumps to test: WebRTC M123 -> M159 on every platform (call matrix: 1:1 and group calls, SRTP incl. GCM,
   H.264/H.265/VP8/VP9/AV1, data channels, reflector candidates, iOS/Mac audio devices); libsrtp 2.5.0 -> 2.8.3; abseil
   20260817.0 -> d9b93ccc; Apple Clang vs `ABSL_ATTRIBUTE_LIFETIME_BOUND`; abseil hardened mode (absl bounds and iterator
