@@ -7,6 +7,9 @@ moved under their date when the app repositories pin them.
 
 ## Unreleased
 
+- 2026-12-28, Opus DRED on demand (r1230): `AudioEncoderOpusConfig::dred_on_demand` (false by default) sets the opus
+  fork's `OPUS_SET_DRED_ON_DEMAND` through the new `WebRtcOpus_SetDredOnDemand` when DRED is on. Compiled out against a
+  libopus without that CTL. tgcalls sets the field for 1:1 calls, so pin both together.
 - 2026-12-26, Android simulcast in group calls (Telegram-Android 13.4.6, 4a0740dc): `HardwareVideoEncoder.encodeTextureBuffer`
   makes its own EGL surface current for every frame, marked `// Telegram:`. tgcalls' `SimulcastEncoderAdapter` runs one hardware
   encoder per layer on the same thread; without it only the encoder initialised last stayed bound, so the other layers swapped an

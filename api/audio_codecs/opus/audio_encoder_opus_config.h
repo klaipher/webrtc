@@ -53,6 +53,10 @@ struct RTC_EXPORT AudioEncoderOpusConfig {
   // TGCALLS PATCH: Opus DRED (Deep REDundancy), the 10 ms frames of redundancy libopus may add to each packet:
   // 0 = off, at most 104 (~1 s). libopus sizes it, like in-band FEC, from the loss figure, and adds none at 0%.
   int dred_duration_10ms = 0;
+  // NANOGRAM PATCH: compute DRED's data only while the packets carry it
+  // (libopus OPUS_SET_DRED_ON_DEMAND, the klaipher opus fork; ignored by a
+  // libopus without it).
+  bool dred_on_demand = false;
   // TGCALLS PATCH: Opus DRED. A loss figure (percent) given to libopus in place of the measured uplink loss, from the
   // first packet on; 0 = the measured figure, as upstream. A group-call sender never learns about loss on the
   // listeners' legs, so it fixes the figure to keep DRED's rate fixed.

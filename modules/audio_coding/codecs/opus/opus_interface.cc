@@ -223,6 +223,16 @@ int16_t WebRtcOpus_SetDredDuration(OpusEncInst* inst, int32_t duration_10ms) {
   }
 }
 
+// NANOGRAM PATCH: see WebRtcOpus_SetDredOnDemand in opus_interface.h.
+int16_t WebRtcOpus_SetDredOnDemand(OpusEncInst* inst, int32_t on_demand) {
+#ifdef OPUS_SET_DRED_ON_DEMAND
+  if (inst) {
+    return ENCODER_CTL(inst, OPUS_SET_DRED_ON_DEMAND(on_demand));
+  }
+#endif
+  return -1;
+}
+
 int16_t WebRtcOpus_SetMaxPlaybackRate(OpusEncInst* inst, int32_t frequency_hz) {
   opus_int32 set_bandwidth;
 

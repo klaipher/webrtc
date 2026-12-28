@@ -146,6 +146,16 @@ int16_t WebRtcOpus_SetPacketLossRate(OpusEncInst* inst, int32_t loss_rate);
 int16_t WebRtcOpus_SetDredDuration(OpusEncInst* inst, int32_t duration_10ms);
 
 /****************************************************************************
+ * WebRtcOpus_SetDredOnDemand(...)  (NANOGRAM PATCH)
+ *
+ * With 1 the encoder computes its DRED data only while its packets carry DRED.
+ *
+ * Return value              :  0 - Success
+ *                             -1 - Error, or a libopus without the control
+ */
+int16_t WebRtcOpus_SetDredOnDemand(OpusEncInst* inst, int32_t on_demand);
+
+/****************************************************************************
  * WebRtcOpus_SetMaxPlaybackRate(...)
  *
  * Configures the maximum playback rate for encoding. Due to hardware

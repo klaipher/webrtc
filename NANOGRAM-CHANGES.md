@@ -185,3 +185,10 @@ Format: docs/fork-records.md in klaipher/nanogram.
 - Where: `CMakeLists.txt`, `nanogram/build-files/mac-cmake.txt`, `nanogram/BUILD-FILES.md`, `nanogram/mac/desktop_capture_stubs.mm`, test `nanogram/test_mac_no_legacy_capture.py`.
 - Upstream: no (Nanogram's callers use ScreenCaptureKit through tgcalls).
 - Sync: after an upstream import regenerate the Mac list with the script in BUILD-FILES.md, keep the six files out and the stubs in; run `nanogram/test_mac_no_legacy_capture.py`.
+
+### Opus DRED computed on demand (2026-12-28)
+- What: `AudioEncoderOpusConfig::dred_on_demand`, `WebRtcOpus_SetDredOnDemand`; the encoder sets it when `dred_duration > 0`.
+- Where: `api/audio_codecs/opus/audio_encoder_opus_config.h`, `modules/audio_coding/codecs/opus/opus_interface.{h,cc}`,
+  `audio_encoder_opus.cc`.
+- Upstream: no. Needs `OPUS_SET_DRED_ON_DEMAND` of klaipher/opus (guarded by `#ifdef`).
+- Sync: re-apply the field and the call next to the DRED duration setup.

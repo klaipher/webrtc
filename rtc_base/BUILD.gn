@@ -1070,6 +1070,7 @@ rtc_library("threading") {
     "network_monitor_factory.h",
     "physical_socket_server.cc",
     "physical_socket_server.h",
+    "socket_net_service_type.h",
     "thread.cc",
     "thread.h",
   ]

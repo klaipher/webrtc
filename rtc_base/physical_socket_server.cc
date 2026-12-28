@@ -33,6 +33,7 @@
 #include "rtc_base/network_monitor.h"
 #include "rtc_base/socket.h"
 #include "rtc_base/socket_address.h"
+#include "rtc_base/socket_net_service_type.h"
 #include "rtc_base/synchronization/mutex.h"
 #include "rtc_base/system/system_time.h"
 #include "rtc_base/thread_annotations.h"
@@ -232,6 +233,16 @@ bool PhysicalSocket::Create(int family, int type) {
   udp_ = (SOCK_DGRAM == type);
   family_ = family;
   UpdateLastError();
+#if defined(WEBRTC_MAC)
+  // NANOGRAM PATCH: Call Traffic Priority (socket_net_service_type.h), WEBRTC_MAC includes iOS. Off (0) by default.
+  const int service_type = SocketNetServiceType();
+  if (service_type != 0 && s_ != INVALID_SOCKET &&
+      ::setsockopt(s_, SOL_SOCKET, SO_NET_SERVICE_TYPE, &service_type,
+                   sizeof(service_type)) != 0) {
+    RTC_LOG_ERR(LS_WARNING) << "Can't set the socket's network service type "
+                            << service_type;
+  }
+#endif
   if (udp_) {
     SetEnabledEvents(DE_READ | DE_WRITE);
   }

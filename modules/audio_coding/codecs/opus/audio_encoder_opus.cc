@@ -708,6 +708,14 @@ bool AudioEncoderOpusImpl::RecreateEncoderInstance() {
         << "Opus encoder: DRED requested but this libopus has no DRED: no DRED";
     dred_duration_10ms = 0;
   }
+  // NANOGRAM PATCH: DRED on demand; off, nothing is set and the encoder computes
+  // DRED's data for every frame.
+  if (dred_duration_10ms > 0 && config_.dred_on_demand) {
+    RTC_LOG(LS_INFO) << "Opus encoder: DRED on demand "
+                     << (WebRtcOpus_SetDredOnDemand(inst_, 1) == 0
+                             ? "on"
+                             : "not supported by this libopus");
+  }
   if (dred_duration_10ms > 0) {
     RTC_LOG(LS_INFO) << "Opus encoder with DRED: "
                      << config_.dred_duration_10ms * 10 << " ms, loss figure "
