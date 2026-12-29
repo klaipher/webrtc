@@ -7,6 +7,7 @@ moved under their date when the app repositories pin them.
 
 ## Unreleased
 
+- 2026-12-29 (r1230): "Not sending probe in bandwidth limited state" is logged at `LS_VERBOSE`; it filled the call log.
 - 2026-12-28, Opus DRED on demand (r1230): `AudioEncoderOpusConfig::dred_on_demand` (false by default) sets the opus
   fork's `OPUS_SET_DRED_ON_DEMAND` through the new `WebRtcOpus_SetDredOnDemand` when DRED is on. Compiled out against a
   libopus without that CTL. tgcalls sets the field for 1:1 calls, so pin both together.

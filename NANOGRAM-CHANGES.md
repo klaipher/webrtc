@@ -192,3 +192,9 @@ Format: docs/fork-records.md in klaipher/nanogram.
   `audio_encoder_opus.cc`.
 - Upstream: no. Needs `OPUS_SET_DRED_ON_DEMAND` of klaipher/opus (guarded by `#ifdef`).
 - Sync: re-apply the field and the call next to the DRED duration setup.
+
+### A quieter probe controller (2026-12-29)
+- What: "Not sending probe in bandwidth limited state" is logged at `LS_VERBOSE` instead of `LS_INFO`.
+- Why: during a limited call it repeats many times a second and fills the app's call log.
+- Where: `modules/congestion_controller/goog_cc/probe_controller.cc`.
+- Upstream: no. Sync: re-apply the level.

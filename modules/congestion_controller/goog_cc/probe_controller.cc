@@ -579,8 +579,8 @@ std::vector<ProbeClusterConfig> ProbeController::InitiateProbing(
     case BandwidthLimitedCause::kRttBasedBackOffHighRtt:
     case BandwidthLimitedCause::kDelayBasedLimitedDelayIncreased:
     case BandwidthLimitedCause::kLossLimitedBwe:
-      RTC_LOG(LS_INFO) << "Not sending probe in bandwidth limited state. "
-                       << static_cast<int>(bandwidth_limited_cause_);
+      RTC_LOG(LS_VERBOSE) << "Not sending probe in bandwidth limited state. "
+                          << static_cast<int>(bandwidth_limited_cause_);
       return {};
     case BandwidthLimitedCause::kLossLimitedBweIncreasing:
       max_probe_bitrate =
