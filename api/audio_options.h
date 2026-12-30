@@ -35,13 +35,6 @@ struct RTC_EXPORT AudioOptions {
   // Audio processing that attempts to filter away the output signal from
   // later inbound pickup.
   std::optional<bool> echo_cancellation;
-#if defined(WEBRTC_IOS)
-  // Forces software echo cancellation on iOS. This is a temporary workaround
-  // (until Apple fixes the bug) for a device with non-functioning AEC. May
-  // improve performance on that particular device, but will cause unpredictable
-  // behavior in all other cases. See http://bugs.webrtc.org/8682.
-  [[deprecated]] std::optional<bool> ios_force_software_aec_HACK;
-#endif
   // Audio processing to adjust the sensitivity of the local mic dynamically.
   std::optional<bool> auto_gain_control;
   // Audio processing to filter out background noise.

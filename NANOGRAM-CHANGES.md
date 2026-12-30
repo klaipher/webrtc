@@ -214,3 +214,5 @@ Format: docs/fork-records.md in klaipher/nanogram.
 
 - `call/receive_stream.h`: `ReceiveStreamRtpConfig::local_ssrc` is removed. Upstream keeps it, deprecated and unused, for
   code outside its tree; nothing in the apps reads it.
+- `api/audio_options.{h,cc}`, `media/engine/webrtc_voice_engine.cc`: `AudioOptions::ios_force_software_aec_HACK` is
+  removed (deprecated upstream, never set by tgcalls); echo cancellation on iOS stays the one of the system.
