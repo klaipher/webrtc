@@ -211,3 +211,6 @@ Format: docs/fork-records.md in klaipher/nanogram.
   modules/video_coding, pc); `network_types.cc` and `audio_device_defines.h` silence one use each, with the reason.
 - Why: Nanogram builds this tree with deprecations as errors.
 - Upstream: upstream WebRTC moves the same calls over time; take upstream's side on conflict.
+
+- `call/receive_stream.h`: `ReceiveStreamRtpConfig::local_ssrc` is removed. Upstream keeps it, deprecated and unused, for
+  code outside its tree; nothing in the apps reads it.
