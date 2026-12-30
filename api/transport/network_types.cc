@@ -45,9 +45,14 @@ bool PacketResult::ReceiveTimeOrder::operator()(const PacketResult& lhs,
   return lhs.sent_packet.sequence_number < rhs.sent_packet.sequence_number;
 }
 
+// The defaulted constructors initialise and copy the deprecated member
+// `transport_supports_ecn`, which stays while the field is part of the API.
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
 TransportPacketsFeedback::TransportPacketsFeedback() = default;
 TransportPacketsFeedback::TransportPacketsFeedback(
     const TransportPacketsFeedback& other) = default;
+#pragma clang diagnostic pop
 TransportPacketsFeedback::~TransportPacketsFeedback() = default;
 
 std::vector<PacketResult> TransportPacketsFeedback::ReceivedWithSendInfo()

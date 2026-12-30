@@ -111,9 +111,9 @@ std::optional<VideoRtpDepacketizer::ParsedRtpPayload> ProcessApOrSingleNalu(
     }
 
     // Insert start code before each NALU in aggregated packet.
-    video_payload.AppendData(kStartCode);
-    video_payload.AppendData(&payload_data[start_offset],
-                             end_offset - start_offset);
+    video_payload.Append(kStartCode);
+    video_payload.Append(
+        std::span(&payload_data[start_offset], end_offset - start_offset));
 
     uint8_t nalu_type = (payload_data[start_offset] & kH265TypeMask) >> 1;
     start_offset += kH265NalHeaderSizeBytes;
@@ -224,8 +224,8 @@ std::optional<VideoRtpDepacketizer::ParsedRtpPayload> ParseFuNalu(
     rtp_payload.MutableData()[1] = layer_id_l_unshifted | tid;
     CopyOnWriteBuffer video_payload;
     // Insert start code before the first fragment in FU.
-    video_payload.AppendData(kStartCode);
-    video_payload.AppendData(rtp_payload);
+    video_payload.Append(kStartCode);
+    video_payload.Append(rtp_payload);
     parsed_payload->video_payload = video_payload;
   } else {
     parsed_payload->video_payload = rtp_payload.Slice(

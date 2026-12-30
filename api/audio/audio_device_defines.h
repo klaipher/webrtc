@@ -68,9 +68,14 @@ class AudioTransport {
     // TODO(webrtc:13620) Make the default behaver of the new API to behave as
     // the old API. This can be pure virtual if all uses of the old API is
     // removed.
+    // The default must reach transports that override only the deprecated
+    // overload; without it their recorded audio would be lost.
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
     return RecordedDataIsAvailable(
         audioSamples, nSamples, nBytesPerSample, nChannels, samplesPerSec,
         totalDelayMS, clockDrift, currentMicLevel, keyPressed, newMicLevel);
+#pragma clang diagnostic pop
   }
 
   // Implementation has to setup safe values for all specified out parameters.

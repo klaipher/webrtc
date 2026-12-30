@@ -171,16 +171,16 @@ bool UlpfecReceiver::AddReceivedRedPacket(const RtpPacketReceived& rtp_packet) {
     received_packet->pkt->data.EnsureCapacity(rtp_packet.size() -
                                               kRedHeaderLength);
     // Copy RTP header.
-    received_packet->pkt->data.SetData(rtp_packet.data(),
-                                       rtp_packet.headers_size());
+    received_packet->pkt->data.Set(
+        std::span(rtp_packet.data(), rtp_packet.headers_size()));
     // Set payload type.
     uint8_t& payload_type_byte = received_packet->pkt->data.MutableData()[1];
     payload_type_byte &= 0x80;          // Reset RED payload type.
     payload_type_byte += payload_type;  // Set media payload type.
     // Copy payload and padding data, after the RED header.
-    received_packet->pkt->data.AppendData(
+    received_packet->pkt->data.Append(std::span(
         rtp_packet.data() + rtp_packet.headers_size() + kRedHeaderLength,
-        rtp_packet.size() - rtp_packet.headers_size() - kRedHeaderLength);
+        rtp_packet.size() - rtp_packet.headers_size() - kRedHeaderLength));
   }
 
   if (!received_packet->pkt->data.empty()) {

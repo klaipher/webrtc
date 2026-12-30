@@ -207,13 +207,13 @@ bool WriteDataChannelOpenMessage(absl::string_view label,
   buffer.WriteUInt16(static_cast<uint16_t>(protocol.length()));
   buffer.WriteString(label);
   buffer.WriteString(protocol);
-  payload->SetData(buffer.Data(), buffer.Length());
+  payload->Set(std::span(buffer.Data(), buffer.Length()));
   return true;
 }
 
 void WriteDataChannelOpenAckMessage(CopyOnWriteBuffer* payload) {
   uint8_t data = DATA_CHANNEL_OPEN_ACK_MESSAGE_TYPE;
-  payload->SetData(&data, sizeof(data));
+  payload->Set(std::span(&data, sizeof(data)));
 }
 
 }  // namespace webrtc

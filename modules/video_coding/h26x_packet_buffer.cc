@@ -501,12 +501,12 @@ bool H26xPacketBuffer::FixH264Packet(Packet& packet) {
     // Insert SPS and PPS if they are missing.
     if (prepend_sps_pps) {
       // Insert SPS.
-      result.AppendData(kStartCode);
-      result.AppendData(sps->second.payload.get(), sps->second.size);
+      result.Append(kStartCode);
+      result.Append(std::span(sps->second.payload.get(), sps->second.size));
 
       // Insert PPS.
-      result.AppendData(kStartCode);
-      result.AppendData(pps->second.payload.get(), pps->second.size);
+      result.Append(kStartCode);
+      result.Append(std::span(pps->second.payload.get(), pps->second.size));
 
       // Update codec header to reflect the newly added SPS and PPS.
       h264_header.nalus.push_back(
@@ -530,8 +530,8 @@ bool H26xPacketBuffer::FixH264Packet(Packet& packet) {
         nalu_ptr += 2;
 
         if (nalu_ptr + segment_length <= payload_end) {
-          result.AppendData(kStartCode);
-          result.AppendData(nalu_ptr, segment_length);
+          result.Append(kStartCode);
+          result.Append(std::span(nalu_ptr, segment_length));
         }
         nalu_ptr += segment_length;
       }
@@ -541,16 +541,16 @@ bool H26xPacketBuffer::FixH264Packet(Packet& packet) {
 
     case kH264FuA: {
       if (IsFirstPacketOfFragment(h264_header)) {
-        result.AppendData(kStartCode);
+        result.Append(kStartCode);
       }
-      result.AppendData(packet.video_payload);
+      result.Append(packet.video_payload);
       packet.video_payload = result;
       return true;
     }
 
     case kH264SingleNalu: {
-      result.AppendData(kStartCode);
-      result.AppendData(packet.video_payload);
+      result.Append(kStartCode);
+      result.Append(packet.video_payload);
       packet.video_payload = result;
       return true;
     }

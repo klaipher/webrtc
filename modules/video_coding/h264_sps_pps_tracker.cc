@@ -153,12 +153,12 @@ H264SpsPpsTracker::FixedBitstream H264SpsPpsTracker::CopyAndFixBitstream(
 
   if (append_sps_pps) {
     // Insert SPS.
-    fixed.bitstream.AppendData(start_code_h264);
-    fixed.bitstream.AppendData(sps->second.data);
+    fixed.bitstream.Append(start_code_h264);
+    fixed.bitstream.Append(sps->second.data);
 
     // Insert PPS.
-    fixed.bitstream.AppendData(start_code_h264);
-    fixed.bitstream.AppendData(pps->second.data);
+    fixed.bitstream.Append(start_code_h264);
+    fixed.bitstream.Append(pps->second.data);
 
     // Update codec header to reflect the newly added SPS and PPS.
     h264_header.nalus.push_back(
@@ -172,7 +172,7 @@ H264SpsPpsTracker::FixedBitstream H264SpsPpsTracker::CopyAndFixBitstream(
   if (h264_header.packetization_type == kH264StapA) {
     ByteBufferReader nalu(bitstream.subspan(1));
     while (nalu.Length() > 0) {
-      fixed.bitstream.AppendData(start_code_h264);
+      fixed.bitstream.Append(start_code_h264);
 
       // The first two bytes describe the length of a segment.
       uint16_t segment_length;
@@ -181,14 +181,14 @@ H264SpsPpsTracker::FixedBitstream H264SpsPpsTracker::CopyAndFixBitstream(
       if (segment_length == 0 || segment_length > nalu.Length()) {
         return {.action = kDrop};
       }
-      fixed.bitstream.AppendData(nalu.Data(), segment_length);
+      fixed.bitstream.Append(std::span(nalu.Data(), segment_length));
       nalu.Consume(segment_length);
     }
   } else {
     if (!h264_header.nalus.empty()) {
-      fixed.bitstream.AppendData(start_code_h264);
+      fixed.bitstream.Append(start_code_h264);
     }
-    fixed.bitstream.AppendData(bitstream.data(), bitstream.size());
+    fixed.bitstream.Append(bitstream);
   }
 
   fixed.action = kInsert;

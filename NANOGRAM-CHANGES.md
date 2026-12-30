@@ -205,3 +205,9 @@ Format: docs/fork-records.md in klaipher/nanogram.
 - Why: the other side of a call chooses the picture size, and upstream's limits (16384x16384) are far above what a call
   sends; a second thread costs more energy than it saves time for small pictures on Apple cores. Android keeps upstream's threads.
 - Drop when: upstream lowers the limits; the thread part when a device measurement says otherwise.
+
+### No deprecated calls in the compiled sources (2026-12-30)
+- What: `CopyOnWriteBuffer::AppendData`/`SetData` call sites use `Append`/`Set` (media/sctp, modules/rtp_rtcp,
+  modules/video_coding, pc); `network_types.cc` and `audio_device_defines.h` silence one use each, with the reason.
+- Why: Nanogram builds this tree with deprecations as errors.
+- Upstream: upstream WebRTC moves the same calls over time; take upstream's side on conflict.

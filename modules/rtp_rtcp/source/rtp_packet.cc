@@ -89,7 +89,7 @@ bool RtpPacket::Parse(const uint8_t* buffer, size_t buffer_size) {
     Clear();
     return false;
   }
-  buffer_.SetData(buffer, buffer_size);
+  buffer_.Set(std::span(buffer, buffer_size));
   RTC_DCHECK_EQ(size(), buffer_size);
   return true;
 }

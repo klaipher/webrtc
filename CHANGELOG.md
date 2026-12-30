@@ -7,6 +7,9 @@ moved under their date when the app repositories pin them.
 
 ## Unreleased
 
+- 2026-12-30 (r1230): no deprecated call is left that the apps compile, so their exception for this tree can go:
+  `CopyOnWriteBuffer::Append`/`Set` instead of `AppendData`/`SetData` (same bytes), and two local pragmas where the
+  deprecated member or overload has to stay (`network_types.cc`, `audio_device_defines.h`).
 - 2026-12-30 (r1230): the software decoders of a call take pictures of up to 4096x4096 by area
   (`kMaxDecodedPictureAreaPixels`): VP9 through the size of the buffers its pool hands out, VP8 by the size in a key frame
   before libvpx sees it, AV1 through `frame_size_limit`. A 5120x2880 screen still fits.

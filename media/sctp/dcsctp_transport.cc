@@ -529,8 +529,7 @@ void DcSctpTransport::OnMessageReceived(dcsctp::DcSctpMessage message) {
   }
   receive_buffer_.Clear();
   if (!IsEmptyPPID(message.ppid()))
-    receive_buffer_.AppendData(message.payload().data(),
-                               message.payload().size());
+    receive_buffer_.Append(message.payload());
 
   if (data_channel_sink_) {
     data_channel_sink_->OnDataReceived(message.stream_id().value(), *type,

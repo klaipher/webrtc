@@ -40,8 +40,8 @@ CopyOnWriteBuffer DtlsPacketProcessor::ProcessOutgoingPacket(
   };
   CopyOnWriteBuffer out(/*size=*/0,
                         /*capacity=*/kDataHeaderSize + payload.size());
-  out.AppendData(header);
-  out.AppendData(payload.data(), payload.size());
+  out.Append(header);
+  out.Append(payload);
   return out;
 }
 
