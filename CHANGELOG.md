@@ -7,6 +7,12 @@ moved under their date when the app repositories pin them.
 
 ## Unreleased
 
+- 2026-12-30 (r1230): the software decoders of a call take pictures of up to 4096x4096 by area
+  (`kMaxDecodedPictureAreaPixels`): VP9 through the size of the buffers its pool hands out, VP8 by the size in a key frame
+  before libvpx sees it, AV1 through `frame_size_limit`. A 5120x2880 screen still fits.
+- 2026-12-30 (r1230), iOS and macOS: VP9 and AV1 up to 1280x720 are decoded on one thread (25 to 45% and about 27% fewer
+  cycles on an M4 than with two or more). `Dav1dDecoder` reads the size from the sequence header of a key frame and opens
+  the decoder again when it crosses that line, so a larger picture gets all threads.
 - 2026-12-29 (r1230): "Not sending probe in bandwidth limited state" is logged at `LS_VERBOSE`; it filled the call log.
 - 2026-12-28, Opus DRED on demand (r1230): `AudioEncoderOpusConfig::dred_on_demand` (false by default) sets the opus
   fork's `OPUS_SET_DRED_ON_DEMAND` through the new `WebRtcOpus_SetDredOnDemand` when DRED is on. Compiled out against a

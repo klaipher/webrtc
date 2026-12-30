@@ -12,7 +12,6 @@
 
 #include <cstddef>
 
-#include "api/video/video_codec_constants.h"
 #include "test/gtest.h"
 #include "third_party/libvpx/source/libvpx/vpx/vpx_frame_buffer.h"
 
@@ -22,7 +21,7 @@ TEST(Vp9FrameBufferPoolTest, VpxGetFrameBufferEnforcesSizeLimit) {
   Vp9FrameBufferPool pool;
   vpx_codec_frame_buffer fb;
 
-  const size_t kSizeLimit = static_cast<size_t>(kMaxFrameSizePixels) * 3 * 2;
+  const size_t kSizeLimit = Vp9FrameBufferPool::kMaxFrameBufferBytes;
 
   // Valid size under/equal to the limit should succeed (returns 0).
   EXPECT_EQ(Vp9FrameBufferPool::VpxGetFrameBuffer(&pool, kSizeLimit, &fb), 0);

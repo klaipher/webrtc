@@ -25,6 +25,7 @@
 #include "api/video/color_space.h"
 #include "api/video/encoded_image.h"
 #include "api/video/i420_buffer.h"
+#include "api/video/video_codec_constants.h"
 #include "api/video/video_frame.h"
 #include "api/video/video_frame_buffer.h"
 #include "api/video_codecs/video_decoder.h"
@@ -249,6 +250,21 @@ int LibvpxVp8Decoder::Decode(const EncodedImage& input_image,
   const uint8_t* buffer = input_image.data();
   if (input_image.size() == 0) {
     buffer = nullptr;  // Triggers full frame concealment.
+  }
+  // Nanogram: only a key frame carries a picture size, and libvpx allocates its
+  // buffers for it before it decodes anything.
+  if (buffer != nullptr) {
+    vpx_codec_stream_info_t info = {};
+    info.sz = sizeof(info);
+    if (vpx_codec_peek_stream_info(vpx_codec_vp8_dx(), buffer,
+                                   input_image.size(),
+                                   &info) == VPX_CODEC_OK &&
+        uint64_t{info.w} * info.h > kMaxDecodedPictureAreaPixels) {
+      RTC_LOG(LS_WARNING) << "Refusing a VP8 picture of " << info.w << "x"
+                          << info.h;
+      key_frame_required_ = true;
+      return WEBRTC_VIDEO_CODEC_ERROR;
+    }
   }
   if (vpx_codec_decode(decoder_, buffer, input_image.size(), nullptr,
                        kDecodeDeadlineRealtime)) {

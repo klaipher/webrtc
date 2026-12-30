@@ -82,6 +82,14 @@ class Dav1dDecoder : public VideoDecoder {
   int32_t OutputPicture(scoped_refptr<ScopedDav1dPicture> dav1d_picture,
                         const EncodedImage& encoded_image);
 
+#if defined(WEBRTC_IOS) || defined(WEBRTC_MAC)
+  // Opens the decoder again when a key frame crosses the 720p line.
+  bool UpdateThreads(const EncodedImage& key_frame);
+
+  int number_of_cores_ = 1;
+  bool small_picture_ = false;
+#endif
+
   Dav1dContext* context_ = nullptr;
   DecodedImageCallback* decode_complete_callback_ = nullptr;
 
@@ -105,10 +113,19 @@ bool Dav1dDecoder::Configure(const Settings& settings) {
   dav1d_default_settings(&s);
 
   s.n_threads = std::clamp(settings.number_of_cores(), 1, DAV1D_MAX_THREADS);
+#if defined(WEBRTC_IOS) || defined(WEBRTC_MAC)
+  // Nanogram: more threads cost about 27% more cycles up to 720p. The size is
+  // known only from a key frame, see UpdateThreads().
+  number_of_cores_ = settings.number_of_cores();
+  if (small_picture_) {
+    s.n_threads = 1;
+  }
+#endif
   s.max_frame_delay = 1;  // For low latency decoding.
   s.all_layers = 0;       // Don't output a frame for every spatial layer.
   // Limit max frame size to avoid OOM'ing fuzzers. crbug.com/325284120.
-  s.frame_size_limit = kMaxFrameSizePixels;
+  // Nanogram: also a limit on what the other side of a call can make us hold.
+  s.frame_size_limit = kMaxDecodedPictureAreaPixels;
   s.operating_point = 31;  // Decode all operating points.
 
   return dav1d_open(&context_, &s) == 0;
@@ -137,11 +154,36 @@ const char* Dav1dDecoder::ImplementationName() const {
   return kDav1dName;
 }
 
+#if defined(WEBRTC_IOS) || defined(WEBRTC_MAC)
+bool Dav1dDecoder::UpdateThreads(const EncodedImage& key_frame) {
+  Dav1dSequenceHeader header;
+  if (key_frame.size() == 0 ||
+      dav1d_parse_sequence_header(&header, key_frame.data(),
+                                  key_frame.size()) != 0) {
+    return true;  // No size to go by; the decoder reports a broken header.
+  }
+  const bool small =
+      int64_t{header.max_width} * header.max_height <= 1280 * 720;
+  if (small == small_picture_) {
+    return true;
+  }
+  small_picture_ = small;
+  Settings settings;
+  settings.set_number_of_cores(number_of_cores_);
+  return Configure(settings);
+}
+#endif
+
 int32_t Dav1dDecoder::Decode(const EncodedImage& encoded_image,
                              int64_t /*render_time_ms*/) {
   if (!context_ || decode_complete_callback_ == nullptr) {
     return WEBRTC_VIDEO_CODEC_UNINITIALIZED;
   }
+#if defined(WEBRTC_IOS) || defined(WEBRTC_MAC)
+  if (encoded_image.IsKey() && !UpdateThreads(encoded_image)) {
+    return WEBRTC_VIDEO_CODEC_UNINITIALIZED;
+  }
+#endif
 
   ScopedDav1dData scoped_dav1d_data;
   Dav1dData& dav1d_data = scoped_dav1d_data.Data();

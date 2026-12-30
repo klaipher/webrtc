@@ -23,6 +23,9 @@ inline constexpr size_t kMaxPreferredPixelFormats = 5;
 inline constexpr int kMaxFrameSidePixels = 16384;
 inline constexpr int kMaxFrameSizePixels =
     kMaxFrameSidePixels * kMaxFrameSidePixels;
+// Nanogram: the largest picture the software decoders of a call accept, by
+// area (a 5120x2880 screen fits). The other side chooses the size.
+inline constexpr int kMaxDecodedPictureAreaPixels = 4096 * 4096;
 
 // This represents a best-effort complexity set, that can be configured on
 // webrtc::VideoEncoder instance. A higher complexity indicates that more CPU

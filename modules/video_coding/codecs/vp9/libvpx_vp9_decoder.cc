@@ -163,6 +163,13 @@ bool LibvpxVp9Decoder::Configure(const Settings& settings) {
     // 18 for 4K
     int num_threads = std::max(
         1, 2 * resolution.Width() * resolution.Height() / (1280 * 720));
+#if defined(WEBRTC_IOS) || defined(WEBRTC_MAC)
+    // Nanogram: Apple cores decode 720p in 1 to 2 ms, and a second thread cost
+    // 25 to 45% more cycles there.
+    if (resolution.Width() * resolution.Height() <= 1280 * 720) {
+      num_threads = 1;
+    }
+#endif
     cfg.threads = std::min(settings.number_of_cores(), num_threads);
   }
 #endif

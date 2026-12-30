@@ -198,3 +198,10 @@ Format: docs/fork-records.md in klaipher/nanogram.
 - Why: during a limited call it repeats many times a second and fills the app's call log.
 - Where: `modules/congestion_controller/goog_cc/probe_controller.cc`.
 - Upstream: no. Sync: re-apply the level.
+
+### Software video decoders: picture size and threads
+- What: `api/video/video_codec_constants.h` (`kMaxDecodedPictureAreaPixels`), `vp9_frame_buffer_pool.h/.cc` and its test,
+  `libvpx_vp8_decoder.cc`, `libvpx_vp9_decoder.cc`, `dav1d_decoder.cc`; every place is marked `// Nanogram:`.
+- Why: the other side of a call chooses the picture size, and upstream's limits (16384x16384) are far above what a call
+  sends; a second thread costs more energy than it saves time for small pictures on Apple cores. Android keeps upstream's threads.
+- Drop when: upstream lowers the limits; the thread part when a device measurement says otherwise.

@@ -20,6 +20,7 @@
 
 #include "api/ref_counted_base.h"
 #include "api/scoped_refptr.h"
+#include "api/video/video_codec_constants.h"
 #include "rtc_base/buffer.h"
 #include "rtc_base/synchronization/mutex.h"
 #include "rtc_base/thread_annotations.h"
@@ -68,6 +69,11 @@ constexpr size_t kDefaultMaxNumBuffers = 68;
 //    vpx_codec_destroy(decoder_ctx);
 class Vp9FrameBufferPool {
  public:
+  // Nanogram: the largest buffer handed out: a picture of
+  // kMaxDecodedPictureAreaPixels, 8-bit 4:2:0, with libvpx's borders.
+  static constexpr size_t kMaxFrameBufferBytes =
+      size_t{kMaxDecodedPictureAreaPixels} / 8 * 13;
+
   class Vp9FrameBuffer final : public RefCountedNonVirtual<Vp9FrameBuffer> {
    public:
     uint8_t* GetData();
