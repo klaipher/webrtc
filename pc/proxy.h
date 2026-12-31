@@ -61,6 +61,7 @@
 #include <tuple>
 #include <utility>
 
+#include "absl/base/nullability.h"
 #include "absl/cleanup/cleanup.h"
 #include "rtc_base/event.h"
 #include "rtc_base/string_utils.h"  // IWYU pragma: keep
@@ -73,11 +74,20 @@
 
 namespace webrtc {
 
+namespace proxy_internal {
+
+// Use a type alias so macro expansions carry the contract without starting a
+// nullability audit of the including header.
+template <typename T>
+using NonNullPtr = T* absl_nonnull;
+
+}  // namespace proxy_internal
+
 template <typename R>
 class ReturnType {
  public:
   template <typename C, typename M, typename... Args>
-  void Invoke(C* c, M m, Args&&... args) {
+  void Invoke(C* absl_nonnull c, M m, Args&&... args) {
     r_ = (c->*m)(std::forward<Args>(args)...);
   }
 
@@ -91,7 +101,7 @@ template <>
 class ReturnType<void> {
  public:
   template <typename C, typename M, typename... Args>
-  void Invoke(C* c, M m, Args&&... args) {
+  void Invoke(C* absl_nonnull c, M m, Args&&... args) {
     (c->*m)(std::forward<Args>(args)...);
   }
 
@@ -101,13 +111,13 @@ class ReturnType<void> {
 template <typename C, typename R, typename... Args>
 class MethodCall {
  public:
-  typedef R (C::*Method)(Args...);
-  MethodCall(C* c, Method m, Args&&... args)
+  using Method = R (C::*absl_nonnull)(Args...);
+  MethodCall(C* absl_nonnull c, Method m, Args&&... args)
       : c_(c),
         m_(m),
         args_(std::forward_as_tuple(std::forward<Args>(args)...)) {}
 
-  R Marshal(Thread* t) {
+  R Marshal(Thread* absl_nonnull t) {
     if (t->IsCurrent()) {
       Invoke(std::index_sequence_for<Args...>());
     } else {
@@ -128,7 +138,7 @@ class MethodCall {
     r_.Invoke(c_, m_, std::move(std::get<Is>(args_))...);
   }
 
-  C* c_;
+  C* absl_nonnull c_;
   Method m_;
   ReturnType<R> r_;
   std::tuple<Args&&...> args_;
@@ -138,13 +148,13 @@ class MethodCall {
 template <typename C, typename R, typename... Args>
 class ConstMethodCall {
  public:
-  typedef R (C::*Method)(Args...) const;
-  ConstMethodCall(const C* c, Method m, Args&&... args)
+  using Method = R (C::*absl_nonnull)(Args...) const;
+  ConstMethodCall(const C* absl_nonnull c, Method m, Args&&... args)
       : c_(c),
         m_(m),
         args_(std::forward_as_tuple(std::forward<Args>(args)...)) {}
 
-  R Marshal(Thread* t) {
+  R Marshal(Thread* absl_nonnull t) {
     if (t->IsCurrent()) {
       Invoke(std::index_sequence_for<Args...>());
     } else {
@@ -165,7 +175,7 @@ class ConstMethodCall {
     r_.Invoke(c_, m_, std::move(std::get<Is>(args_))...);
   }
 
-  const C* c_;
+  const C* absl_nonnull c_;
   Method m_;
   ReturnType<R> r_;
   std::tuple<Args&&...> args_;
@@ -176,24 +186,24 @@ class ConstMethodCall {
 #define PROXY_STRINGIZE(x) PROXY_STRINGIZE_IMPL(x)
 
 // Helper macros to reduce code duplication.
-#define PROXY_MAP_BOILERPLATE(class_name)                              \
-  template <class INTERNAL_CLASS>                                      \
-  class class_name##ProxyWithInternal;                                 \
-  typedef class_name##ProxyWithInternal<class_name##Interface>         \
-      class_name##Proxy;                                               \
-  template <class INTERNAL_CLASS>                                      \
-  class class_name##ProxyWithInternal : public class_name##Interface { \
-   protected:                                                          \
-    static constexpr char proxy_name_[] = #class_name "Proxy";         \
-    typedef class_name##Interface C;                                   \
-                                                                       \
-   public:                                                             \
-    const INTERNAL_CLASS* internal() const {                           \
-      return c();                                                      \
-    }                                                                  \
-    INTERNAL_CLASS* internal() {                                       \
-      return c();                                                      \
-    }
+#define PROXY_MAP_BOILERPLATE(class_name)                                     \
+  template <class INTERNAL_CLASS>                                             \
+  class class_name##ProxyWithInternal;                                        \
+  typedef class_name##ProxyWithInternal<class_name##Interface>                \
+      class_name##Proxy;                                                      \
+  template <class INTERNAL_CLASS>                                             \
+  class class_name##ProxyWithInternal : public class_name##Interface {        \
+   protected:                                                                 \
+    static constexpr char proxy_name_[] = #class_name "Proxy";                \
+    typedef class_name##Interface C;                                          \
+    using ThreadPtr = ::webrtc::proxy_internal::NonNullPtr<::webrtc::Thread>; \
+    using InternalPtr = ::webrtc::proxy_internal::NonNullPtr<INTERNAL_CLASS>; \
+    using ConstInternalPtr =                                                  \
+        ::webrtc::proxy_internal::NonNullPtr<const INTERNAL_CLASS>;           \
+                                                                              \
+   public:                                                                    \
+    ConstInternalPtr internal() const { return c(); }                         \
+    InternalPtr internal() { return c(); }
 
 // clang-format off
 // clang-format would put the semicolon alone,
@@ -206,25 +216,25 @@ class ConstMethodCall {
 
 #define PRIMARY_PROXY_MAP_BOILERPLATE(class_name)                \
  protected:                                                      \
-  class_name##ProxyWithInternal(Thread* primary_thread,          \
+  class_name##ProxyWithInternal(ThreadPtr primary_thread,        \
                                 scoped_refptr<INTERNAL_CLASS> c) \
       : primary_thread_(primary_thread), c_(std::move(c)) {}     \
                                                                  \
  private:                                                        \
-  mutable Thread* primary_thread_;
+  mutable ThreadPtr primary_thread_;
 
 #define SECONDARY_PROXY_MAP_BOILERPLATE(class_name)              \
  protected:                                                      \
-  class_name##ProxyWithInternal(Thread* primary_thread,          \
-                                Thread* secondary_thread,        \
+  class_name##ProxyWithInternal(ThreadPtr primary_thread,        \
+                                ThreadPtr secondary_thread,      \
                                 scoped_refptr<INTERNAL_CLASS> c) \
       : primary_thread_(primary_thread),                         \
         secondary_thread_(secondary_thread),                     \
         c_(std::move(c)) {}                                      \
                                                                  \
  private:                                                        \
-  mutable Thread* primary_thread_;                               \
-  mutable Thread* secondary_thread_;
+  mutable ThreadPtr primary_thread_;                             \
+  mutable ThreadPtr secondary_thread_;
 
 // Note that the destructor is protected so that the proxy can only be
 // destroyed via RefCountInterface.
@@ -237,10 +247,10 @@ class ConstMethodCall {
   }                                                             \
                                                                 \
  private:                                                       \
-  const INTERNAL_CLASS* c() const {                             \
+  ConstInternalPtr c() const {                                  \
     return c_.get();                                            \
   }                                                             \
-  INTERNAL_CLASS* c() {                                         \
+  InternalPtr c() {                                             \
     return c_.get();                                            \
   }                                                             \
   void DestroyInternal() {                                      \
@@ -262,16 +272,16 @@ class ConstMethodCall {
   }                                                             \
                                                                 \
  private:                                                       \
-  const INTERNAL_CLASS* c() const {                             \
+  ConstInternalPtr c() const {                                  \
     return c_;                                                  \
   }                                                             \
-  INTERNAL_CLASS* c() {                                         \
+  InternalPtr c() {                                             \
     return c_;                                                  \
   }                                                             \
   void DestroyInternal() {                                      \
     delete c_;                                                  \
   }                                                             \
-  INTERNAL_CLASS* c_;
+  InternalPtr c_;
 
 #define BEGIN_PRIMARY_PROXY_MAP(class_name)                                \
   PROXY_MAP_BOILERPLATE(class_name)                                        \
@@ -279,7 +289,7 @@ class ConstMethodCall {
   REFCOUNTED_PROXY_MAP_BOILERPLATE(class_name)                             \
  public:                                                                   \
   static scoped_refptr<class_name##ProxyWithInternal> Create(              \
-      Thread* primary_thread, scoped_refptr<INTERNAL_CLASS> c) {           \
+      ThreadPtr primary_thread, scoped_refptr<INTERNAL_CLASS> c) {         \
     return make_ref_counted<class_name##ProxyWithInternal>(primary_thread, \
                                                            std::move(c));  \
   }
@@ -290,7 +300,7 @@ class ConstMethodCall {
   REFCOUNTED_PROXY_MAP_BOILERPLATE(class_name)                \
  public:                                                      \
   static scoped_refptr<class_name##ProxyWithInternal> Create( \
-      Thread* primary_thread, Thread* secondary_thread,       \
+      ThreadPtr primary_thread, ThreadPtr secondary_thread,   \
       scoped_refptr<INTERNAL_CLASS> c) {                      \
     return make_ref_counted<class_name##ProxyWithInternal>(   \
         primary_thread, secondary_thread, std::move(c));      \
@@ -298,7 +308,7 @@ class ConstMethodCall {
 
 #define PROXY_PRIMARY_THREAD_DESTRUCTOR() \
  private:                                 \
-  Thread* destructor_thread() const {     \
+  ThreadPtr destructor_thread() const {   \
     return primary_thread_;               \
   }                                       \
                                           \
@@ -306,7 +316,7 @@ class ConstMethodCall {
 
 #define PROXY_SECONDARY_THREAD_DESTRUCTOR() \
  private:                                   \
-  Thread* destructor_thread() const {       \
+  ThreadPtr destructor_thread() const {     \
     return secondary_thread_;               \
   }                                         \
                                             \

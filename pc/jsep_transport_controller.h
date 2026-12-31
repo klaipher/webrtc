@@ -94,9 +94,10 @@ class JsepTransportController final {
     // `negotiation_state` is final.
     virtual bool OnTransportChanged(
         absl::string_view mid,
-        RtpTransportInternal* rtp_transport,
+        RtpTransportInternal* absl_nullable rtp_transport,
         scoped_refptr<DtlsTransport> dtls_transport,
-        DataChannelTransportInterface* data_channel_transport) = 0;
+        DataChannelTransportInterface* absl_nullable
+            data_channel_transport) = 0;
   };
 
   struct Config {
@@ -114,10 +115,10 @@ class JsepTransportController final {
         PeerConnectionInterface::kRtcpMuxPolicyRequire;
     bool disable_encryption = false;
     // Used to inject the ICE/DTLS/SRTP transports created externally.
-    IceTransportFactory* ice_transport_factory = nullptr;
-    DtlsTransportFactory* dtls_transport_factory = nullptr;
-    RtpTransportFactory* rtp_transport_factory = nullptr;
-    Observer* transport_observer = nullptr;
+    IceTransportFactory* absl_nullable ice_transport_factory = nullptr;
+    DtlsTransportFactory* absl_nullable dtls_transport_factory = nullptr;
+    RtpTransportFactory* absl_nullable rtp_transport_factory = nullptr;
+    Observer* absl_nullable transport_observer = nullptr;
     // Must be provided and valid for the lifetime of the
     // JsepTransportController instance.
     absl::AnyInvocable<void(const CopyOnWriteBuffer& packet,
@@ -127,7 +128,7 @@ class JsepTransportController final {
         un_demuxable_packet_handler;
 
     // Factory for SCTP transports.
-    SctpTransportFactoryInterface* sctp_factory = nullptr;
+    SctpTransportFactoryInterface* absl_nullable sctp_factory = nullptr;
     absl::AnyInvocable<void(SSLHandshakeError) const> on_dtls_handshake_error =
         [](SSLHandshakeError s) {};
     absl::AnyInvocable<void(absl::string_view, const std::vector<Candidate>&)
@@ -147,7 +148,7 @@ class JsepTransportController final {
     absl::AnyInvocable<void(const webrtc::IceCandidateErrorEvent&) const>
         signal_ice_candidate_error =
             [](const webrtc::IceCandidateErrorEvent&) {};
-    absl::AnyInvocable<void(IceTransportInternal*,
+    absl::AnyInvocable<void(IceTransportInternal* absl_nonnull,
                             const std::vector<webrtc::Candidate>&) const>
         signal_ice_candidates_removed =
             [](IceTransportInternal*, const std::vector<webrtc::Candidate>&) {};
@@ -179,11 +180,13 @@ class JsepTransportController final {
   // `network_thread`.
   JsepTransportController(
       const Environment& env,
-      TaskQueueBase* signaling_thread,
-      Thread* network_thread,
-      PortAllocator* port_allocator,
-      AsyncDnsResolverFactoryInterface* async_dns_resolver_factory,
-      LocalNetworkAccessPermissionFactoryInterface* lna_permission_factory,
+      TaskQueueBase* absl_nonnull signaling_thread,
+      Thread* absl_nonnull network_thread,
+      PortAllocator* absl_nonnull port_allocator,
+      AsyncDnsResolverFactoryInterface* absl_nullable
+          async_dns_resolver_factory,
+      LocalNetworkAccessPermissionFactoryInterface* absl_nullable
+          lna_permission_factory,
       Config config);
   ~JsepTransportController();
 
@@ -201,9 +204,10 @@ class JsepTransportController final {
   // remote session descriptions in sync.
   //
   // Must be called on the signaling thread.
-  RTCError SetLocalDescription(SdpType type,
-                               const SessionDescription* local_desc,
-                               const SessionDescription* remote_desc);
+  RTCError SetLocalDescription(
+      SdpType type,
+      const SessionDescription* absl_nonnull local_desc,
+      const SessionDescription* absl_nullable remote_desc);
 
   // Call to apply a remote description (See `SetLocalDescription()` for local).
   //
@@ -213,14 +217,16 @@ class JsepTransportController final {
   // remote session descriptions in sync.
   //
   // Must be called on the signaling thread.
-  RTCError SetRemoteDescription(SdpType type,
-                                const SessionDescription* local_desc,
-                                const SessionDescription* remote_desc);
+  RTCError SetRemoteDescription(
+      SdpType type,
+      const SessionDescription* absl_nullable local_desc,
+      const SessionDescription* absl_nonnull remote_desc);
 
   // Get transports to be used for the provided `mid`. If bundling is enabled,
   // calling GetRtpTransport for multiple MIDs may yield the same object.
-  RtpTransportInternal* GetRtpTransport(absl::string_view mid) const;
-  DtlsTransportInternal* GetDtlsTransport(absl::string_view mid);
+  RtpTransportInternal* absl_nullable GetRtpTransport(
+      absl::string_view mid) const;
+  DtlsTransportInternal* absl_nullable GetDtlsTransport(absl::string_view mid);
   // Gets the externally sharable version of the DtlsTransport.
   scoped_refptr<DtlsTransport> LookupDtlsTransportByMid_n(
       absl::string_view mid);
@@ -237,7 +243,7 @@ class JsepTransportController final {
   std::optional<TransportState> GetTransportState(absl::string_view mid) const;
   scoped_refptr<SctpTransport> GetSctpTransport(absl::string_view mid) const;
 
-  DataChannelTransportInterface* GetDataChannelTransport(
+  DataChannelTransportInterface* absl_nullable GetDataChannelTransport(
       absl::string_view mid) const;
 
   /*********************
@@ -313,7 +319,8 @@ class JsepTransportController final {
   // Must be called on the network thread.
   TransportStateSnapshot GetTransportStates_n();
 
-  bool GetStats(absl::string_view transport_name, TransportStats* stats) const;
+  bool GetStats(absl::string_view transport_name,
+                TransportStats* absl_nonnull stats) const;
 
   // Returns a task for a network thread ScopedOperationsBatcher that rolls
   // back the transports to the last stable state. The task returns the result
@@ -328,18 +335,20 @@ class JsepTransportController final {
 
  private:
   // Always called via a blocking call from the signaling thread.
-  RTCError SetLocalDescription_n(SdpType type,
-                                 const SessionDescription* local_desc,
-                                 const SessionDescription* remote_desc)
+  RTCError SetLocalDescription_n(
+      SdpType type,
+      const SessionDescription* absl_nonnull local_desc,
+      const SessionDescription* absl_nullable remote_desc)
       RTC_RUN_ON(network_thread_);
 
-  bool HasIceRestart_n(const SessionDescription* local_desc) const
+  bool HasIceRestart_n(const SessionDescription* absl_nonnull local_desc) const
       RTC_RUN_ON(network_thread_);
 
   // Always called via a blocking call from the signaling thread.
-  RTCError SetRemoteDescription_n(SdpType type,
-                                  const SessionDescription* local_desc,
-                                  const SessionDescription* remote_desc)
+  RTCError SetRemoteDescription_n(
+      SdpType type,
+      const SessionDescription* absl_nullable local_desc,
+      const SessionDescription* absl_nonnull remote_desc)
       RTC_RUN_ON(network_thread_);
 
   // Called from a task that RemoveRemoteCandidate() posts.
@@ -373,17 +382,19 @@ class JsepTransportController final {
   // to the one that's being applied, may be nullptr but when it's supplied
   // the counterpart description's content groups will  be kept up to date for
   // `type == SdpType::kAnswer`.
-  RTCError ApplyDescription_n(bool local,
-                              SdpType type,
-                              const SessionDescription* local_desc,
-                              const SessionDescription* remote_desc)
+  RTCError ApplyDescription_n(
+      bool local,
+      SdpType type,
+      const SessionDescription* absl_nullable local_desc,
+      const SessionDescription* absl_nullable remote_desc)
       RTC_RUN_ON(network_thread_);
 
   RTCError ValidateAndMaybeUpdateBundleGroups(
       bool local,
       SdpType type,
-      const SessionDescription* local_desc,
-      const SessionDescription* remote_desc) RTC_RUN_ON(network_thread_);
+      const SessionDescription* absl_nullable local_desc,
+      const SessionDescription* absl_nullable remote_desc)
+      RTC_RUN_ON(network_thread_);
   RTCError ValidateContent(const ContentInfo& content_info);
 
   void HandleRejectedContent(const ContentInfo& content_info)
@@ -399,7 +410,7 @@ class JsepTransportController final {
 
   std::map<const ContentGroup*, std::vector<RtpHeaderExtensionId>>
   MergeEncryptedHeaderExtensionIdsForBundles(
-      const SessionDescription* description);
+      const SessionDescription* absl_nonnull description);
   std::vector<RtpHeaderExtensionId> GetEncryptedHeaderExtensionIds(
       const ContentInfo& content_info);
 
@@ -407,17 +418,17 @@ class JsepTransportController final {
   // destroyed because of BUNDLE, it would return the transport which other
   // transports are bundled on (In current implementation, it is the first
   // content in the BUNDLE group).
-  const JsepTransport* GetJsepTransportForMid(absl::string_view mid) const
-      RTC_RUN_ON(network_thread_);
-  JsepTransport* GetJsepTransportForMid(absl::string_view mid)
+  const JsepTransport* absl_nullable GetJsepTransportForMid(
+      absl::string_view mid) const RTC_RUN_ON(network_thread_);
+  JsepTransport* absl_nullable GetJsepTransportForMid(absl::string_view mid)
       RTC_RUN_ON(network_thread_);
 
   // Get the JsepTransport without considering the BUNDLE group. Return nullptr
   // if the JsepTransport is destroyed.
-  const JsepTransport* GetJsepTransportByName(
+  const JsepTransport* absl_nullable GetJsepTransportByName(
       absl::string_view transport_name) const RTC_RUN_ON(network_thread_);
-  JsepTransport* GetJsepTransportByName(absl::string_view transport_name)
-      RTC_RUN_ON(network_thread_);
+  JsepTransport* absl_nullable GetJsepTransportByName(
+      absl::string_view transport_name) RTC_RUN_ON(network_thread_);
 
   // Creates jsep transport. Noop if transport is already created.
   // Transport is created either during SetLocalDescription (`local` == true) or
@@ -432,7 +443,7 @@ class JsepTransportController final {
 
   void SetIceRole_n(IceRole ice_role) RTC_RUN_ON(network_thread_);
 
-  IceRole DetermineIceRole(JsepTransport* jsep_transport,
+  IceRole DetermineIceRole(JsepTransport* absl_nonnull jsep_transport,
                            const TransportInfo& transport_info,
                            SdpType type,
                            bool local);
@@ -469,26 +480,28 @@ class JsepTransportController final {
   std::vector<DtlsTransportInternal*> GetActiveDtlsTransports();
 
   // Handlers for signals from Transport.
-  void OnTransportWritableState_n(PacketTransportInternal* transport)
+  void OnTransportWritableState_n(
+      PacketTransportInternal* absl_nonnull transport)
       RTC_RUN_ON(network_thread_);
-  void OnTransportReceivingState_n(PacketTransportInternal* transport)
+  void OnTransportReceivingState_n(
+      PacketTransportInternal* absl_nonnull transport)
       RTC_RUN_ON(network_thread_);
-  void OnTransportGatheringState_n(IceTransportInternal* transport)
+  void OnTransportGatheringState_n(IceTransportInternal* absl_nonnull transport)
       RTC_RUN_ON(network_thread_);
-  void OnTransportCandidateGathered_n(IceTransportInternal* transport,
-                                      const Candidate& candidate)
-      RTC_RUN_ON(network_thread_);
-  void OnTransportCandidateError_n(IceTransportInternal* transport,
+  void OnTransportCandidateGathered_n(
+      IceTransportInternal* absl_nonnull transport,
+      const Candidate& candidate) RTC_RUN_ON(network_thread_);
+  void OnTransportCandidateError_n(IceTransportInternal* absl_nonnull transport,
                                    const IceCandidateErrorEvent& event)
       RTC_RUN_ON(network_thread_);
-  void OnTransportCandidatesRemoved_n(IceTransportInternal* transport,
-                                      const Candidates& candidates)
+  void OnTransportCandidatesRemoved_n(
+      IceTransportInternal* absl_nonnull transport,
+      const Candidates& candidates) RTC_RUN_ON(network_thread_);
+  void OnTransportRoleConflict_n(IceTransportInternal* absl_nonnull transport)
       RTC_RUN_ON(network_thread_);
-  void OnTransportRoleConflict_n(IceTransportInternal* transport)
-      RTC_RUN_ON(network_thread_);
-  void OnDtlsRoleChange_n(DtlsTransportInternal* transport, SSLRole role)
-      RTC_RUN_ON(network_thread_);
-  void OnTransportStateChanged_n(IceTransportInternal* transport)
+  void OnDtlsRoleChange_n(DtlsTransportInternal* absl_nonnull transport,
+                          SSLRole role) RTC_RUN_ON(network_thread_);
+  void OnTransportStateChanged_n(IceTransportInternal* absl_nonnull transport)
       RTC_RUN_ON(network_thread_);
   void OnTransportCandidatePairChanged_n(const CandidatePairChangeEvent& event)
       RTC_RUN_ON(network_thread_);
@@ -502,15 +515,17 @@ class JsepTransportController final {
 
   void OnDtlsHandshakeError(SSLHandshakeError error);
 
-  bool OnTransportChanged(absl::string_view mid, JsepTransport* transport);
+  bool OnTransportChanged(absl::string_view mid,
+                          JsepTransport* absl_nullable transport);
 
   const Environment env_;
-  TaskQueueBase* const signaling_thread_;
-  Thread* const network_thread_;
-  PortAllocator* const port_allocator_ = nullptr;
-  AsyncDnsResolverFactoryInterface* const async_dns_resolver_factory_ = nullptr;
-  LocalNetworkAccessPermissionFactoryInterface* const lna_permission_factory_ =
-      nullptr;
+  TaskQueueBase* absl_nonnull const signaling_thread_;
+  Thread* absl_nonnull const network_thread_;
+  PortAllocator* absl_nonnull const port_allocator_;
+  AsyncDnsResolverFactoryInterface* absl_nullable const
+      async_dns_resolver_factory_ = nullptr;
+  LocalNetworkAccessPermissionFactoryInterface* absl_nullable const
+      lna_permission_factory_ = nullptr;
 
   JsepTransportCollection transports_ RTC_GUARDED_BY(network_thread_);
   // Aggregate states for Transports.

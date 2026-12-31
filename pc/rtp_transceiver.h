@@ -111,9 +111,9 @@ class RtpTransceiver : public RtpTransceiverInterface {
   // issues
   RtpTransceiver(const Environment& env,
                  MediaType media_type,
-                 ConnectionContext* context,
-                 CodecLookupHelper* codec_lookup_helper,
-                 LegacyStatsCollectorInterface* legacy_stats,
+                 ConnectionContext* absl_nonnull context,
+                 CodecLookupHelper* absl_nonnull codec_lookup_helper,
+                 LegacyStatsCollectorInterface* absl_nullable legacy_stats,
                  const AudioOptions& audio_options,
                  const VideoOptions& video_options);
   // Construct a Unified Plan-style RtpTransceiver with the given sender and
@@ -125,15 +125,15 @@ class RtpTransceiver : public RtpTransceiverInterface {
       const Environment& env,
       scoped_refptr<RtpSenderProxyWithInternal<RtpSenderInternal>> sender,
       scoped_refptr<RtpReceiverProxyWithInternal<RtpReceiverInternal>> receiver,
-      ConnectionContext* context,
-      CodecLookupHelper* codec_lookup_helper,
+      ConnectionContext* absl_nonnull context,
+      CodecLookupHelper* absl_nonnull codec_lookup_helper,
       std::vector<RtpHeaderExtensionCapability> HeaderExtensionsToNegotiate,
       absl::AnyInvocable<void()> on_negotiation_needed,
       const AudioOptions& audio_options,
       const VideoOptions& video_options);
   RtpTransceiver(
       const Environment& env,
-      Call* call,
+      Call* absl_nonnull call,
       const MediaConfig& media_config,
       absl::string_view sender_id,
       absl::string_view receiver_id,
@@ -141,14 +141,15 @@ class RtpTransceiver : public RtpTransceiverInterface {
       scoped_refptr<MediaStreamTrackInterface> track,
       const std::vector<std::string>& stream_ids,
       const std::vector<RtpEncodingParameters>& init_send_encodings,
-      ConnectionContext* context,
-      CodecLookupHelper* codec_lookup_helper,
-      LegacyStatsCollectorInterface* legacy_stats,
-      RtpSenderBase::SetStreamsObserver* set_streams_observer,
+      ConnectionContext* absl_nonnull context,
+      CodecLookupHelper* absl_nonnull codec_lookup_helper,
+      LegacyStatsCollectorInterface* absl_nullable legacy_stats,
+      RtpSenderBase::SetStreamsObserver* absl_nullable set_streams_observer,
       const AudioOptions& audio_options,
       const VideoOptions& video_options,
       const CryptoOptions& crypto_options,
-      VideoBitrateAllocatorFactory* video_bitrate_allocator_factory,
+      VideoBitrateAllocatorFactory* absl_nullable
+          video_bitrate_allocator_factory,
       std::vector<RtpHeaderExtensionCapability> header_extensions_to_negotiate,
       bool simulcast_rejected,
       const std::vector<SimulcastLayer>& initial_simulcast_layers,
@@ -166,11 +167,12 @@ class RtpTransceiver : public RtpTransceiverInterface {
   // `network_batcher`.
   void CreateChannel(
       absl::string_view mid,
-      Call* call_ptr,
+      Call* absl_nullable call_ptr,
       const MediaConfig& media_config,
       bool srtp_required,
       CryptoOptions crypto_options,
-      VideoBitrateAllocatorFactory* video_bitrate_allocator_factory,
+      VideoBitrateAllocatorFactory* absl_nullable
+          video_bitrate_allocator_factory,
       absl::AnyInvocable<RtpTransportInternal*() &&> transport_lookup,
       ScopedOperationsBatcher& worker_tasks,
       ScopedOperationsBatcher& network_tasks);
@@ -235,7 +237,7 @@ class RtpTransceiver : public RtpTransceiverInterface {
 
   // Removes the given RtpSender. Returns false if the sender is not owned by
   // this transceiver.
-  PLAN_B_ONLY bool RemoveSenderPlanB(RtpSenderInterface* sender);
+  PLAN_B_ONLY bool RemoveSenderPlanB(RtpSenderInterface* absl_nonnull sender);
 
   // Returns a vector of the senders owned by this transceiver.
   PLAN_B_ONLY const
@@ -252,7 +254,8 @@ class RtpTransceiver : public RtpTransceiverInterface {
 
   // Removes the given RtpReceiver. Returns false if the receiver is not owned
   // by this transceiver.
-  PLAN_B_ONLY bool RemoveReceiverPlanB(RtpReceiverInterface* receiver);
+  PLAN_B_ONLY bool RemoveReceiverPlanB(
+      RtpReceiverInterface* absl_nonnull receiver);
 
   // Returns a vector of the receivers owned by this transceiver.
   PLAN_B_ONLY const std::vector<
@@ -399,7 +402,7 @@ class RtpTransceiver : public RtpTransceiverInterface {
   // method. This will happen with the ownership of the channel object being
   // moved into the transceiver.
   void OnNegotiationUpdate(SdpType sdp_type,
-                           const MediaContentDescription* content);
+                           const MediaContentDescription* absl_nonnull content);
 
   // Wrappers for ChannelInterface
   bool HasChannel() const {
@@ -407,22 +410,24 @@ class RtpTransceiver : public RtpTransceiverInterface {
     return channel_ != nullptr;
   }
 
-  bool SetRtpTransport(RtpTransportInternal* rtp_transport);
+  bool SetRtpTransport(RtpTransportInternal* absl_nullable rtp_transport);
 
   // Configures the channel with local content description.
   // Pushes a multi-stage execution task into the provided
   // `ScopedOperationsBatcher`. See `SetChannelContent` for details on the
   // execution model.
-  void SetChannelLocalContent(const MediaContentDescription* content,
-                              SdpType type,
-                              ScopedOperationsBatcher& batcher);
+  void SetChannelLocalContent(
+      const MediaContentDescription* absl_nonnull content,
+      SdpType type,
+      ScopedOperationsBatcher& batcher);
   // Configures the channel with remote content description.
   // Pushes a multi-stage execution task into the provided
   // `ScopedOperationsBatcher`. See `SetChannelContent` for details on the
   // execution model.
-  void SetChannelRemoteContent(const MediaContentDescription* content,
-                               SdpType type,
-                               ScopedOperationsBatcher& batcher);
+  void SetChannelRemoteContent(
+      const MediaContentDescription* absl_nonnull content,
+      SdpType type,
+      ScopedOperationsBatcher& batcher);
   void EnableChannel(bool enable);
 
   const std::vector<StreamParams>& channel_local_streams() const;
@@ -434,14 +439,17 @@ class RtpTransceiver : public RtpTransceiverInterface {
   absl::string_view channel_mid() const;
 
   // Accessors for media channels. These return null if there is no channel.
-  MediaSendChannelInterface* media_send_channel();
-  const MediaSendChannelInterface* media_send_channel() const;
-  MediaReceiveChannelInterface* media_receive_channel();
-  const MediaReceiveChannelInterface* media_receive_channel() const;
-  VideoMediaSendChannelInterface* video_media_send_channel();
-  VoiceMediaSendChannelInterface* voice_media_send_channel();
-  VideoMediaReceiveChannelInterface* video_media_receive_channel();
-  VoiceMediaReceiveChannelInterface* voice_media_receive_channel();
+  MediaSendChannelInterface* absl_nullable media_send_channel();
+  const MediaSendChannelInterface* absl_nullable media_send_channel() const;
+  MediaReceiveChannelInterface* absl_nullable media_receive_channel();
+  const MediaReceiveChannelInterface* absl_nullable media_receive_channel()
+      const;
+  VideoMediaSendChannelInterface* absl_nullable video_media_send_channel();
+  VoiceMediaSendChannelInterface* absl_nullable voice_media_send_channel();
+  VideoMediaReceiveChannelInterface* absl_nullable
+  video_media_receive_channel();
+  VoiceMediaReceiveChannelInterface* absl_nullable
+  voice_media_receive_channel();
 
  private:
   void OnFrameDeliveredOnSignalingThread(uint32_t ssrc,
@@ -451,13 +459,13 @@ class RtpTransceiver : public RtpTransceiverInterface {
                          const>
   GetOnFrameDeliveredCallback();
 
-  VoiceChannelFactoryInterface* voice_channel_factory() const {
+  VoiceChannelFactoryInterface* absl_nullable voice_channel_factory() const {
     return context_->voice_channel_factory();
   }
-  VideoChannelFactoryInterface* video_channel_factory() const {
+  VideoChannelFactoryInterface* absl_nullable video_channel_factory() const {
     return context_->video_channel_factory();
   }
-  ConnectionContext* context() const { return context_; }
+  ConnectionContext* absl_nonnull context() const { return context_; }
   CodecVendor& codec_vendor() {
     return *codec_lookup_helper_->GetCodecVendor();
   }
@@ -470,11 +478,11 @@ class RtpTransceiver : public RtpTransceiverInterface {
   RTCErrorOr<std::optional<std::string>> InitializeOnNetworkThread(
       absl::AnyInvocable<RtpTransportInternal*() &&> transport_lookup)
       RTC_RUN_ON(context()->network_thread());
-  void OnNetworkRouteChanged(ChannelInterface* channel,
+  void OnNetworkRouteChanged(ChannelInterface* absl_nullable channel,
                              std::optional<NetworkRoute> network_route)
       RTC_RUN_ON(context()->network_thread());
   void ClearRtpTransportState() RTC_RUN_ON(context()->network_thread());
-  void SetRtpTransportState(RtpTransportInternal* transport)
+  void SetRtpTransportState(RtpTransportInternal* absl_nullable transport)
       RTC_RUN_ON(context()->network_thread());
 
   // Stops the receivers synchronously and returns a task that stops the
@@ -482,8 +490,8 @@ class RtpTransceiver : public RtpTransceiverInterface {
   [[nodiscard]] absl_nonnull absl::AnyInvocable<void() &&>
   GetStopSendingAndReceiving();
 
-  void SetMediaChannels(MediaSendChannelInterface* send,
-                        MediaReceiveChannelInterface* receive)
+  void SetMediaChannels(MediaSendChannelInterface* absl_nullable send,
+                        MediaReceiveChannelInterface* absl_nullable receive)
       RTC_RUN_ON(context()->network_thread());
   void ClearMediaChannelReferences() RTC_RUN_ON(context()->network_thread());
 
@@ -497,7 +505,7 @@ class RtpTransceiver : public RtpTransceiverInterface {
   // Helper function for handling extensions during O/A
   std::vector<RtpHeaderExtensionCapability>
   GetOfferedAndImplementedHeaderExtensions(
-      const MediaContentDescription* content) const;
+      const MediaContentDescription* absl_nonnull content) const;
 
   // Configures the channel with the provided content description.
   // Pushes a multi-stage execution task into the provided
@@ -535,7 +543,7 @@ class RtpTransceiver : public RtpTransceiverInterface {
   const Environment env_;
   // Enforce that this object is created, used and destroyed on one thread.
   // This TQ typically represents the signaling thread.
-  TaskQueueBase* const thread_;
+  TaskQueueBase* absl_nonnull const thread_;
   const bool unified_plan_;
   const MediaType media_type_;
   scoped_refptr<PendingTaskSafetyFlag> signaling_thread_safety_;
@@ -562,17 +570,18 @@ class RtpTransceiver : public RtpTransceiverInterface {
   bool receptive_n_ RTC_GUARDED_BY(context()->network_thread()) = false;
   bool packet_notified_after_receptive_
       RTC_GUARDED_BY(context()->network_thread()) = false;
-  RtpTransportInternal* rtp_transport_
+  RtpTransportInternal* absl_nullable rtp_transport_
       RTC_GUARDED_BY(context()->network_thread()) = nullptr;
 
   // Accessed on both thread_ and the network thread. Considered safe
   // because all access on the network thread is within an invoke()
   // from thread_.
   std::unique_ptr<ChannelInterface> channel_ = nullptr;
-  ConnectionContext* const context_;
-  CodecLookupHelper* const codec_lookup_helper_;
-  LegacyStatsCollectorInterface* const legacy_stats_;
-  RtpSenderBase::SetStreamsObserver* const set_streams_observer_ = nullptr;
+  ConnectionContext* absl_nonnull const context_;
+  CodecLookupHelper* absl_nonnull const codec_lookup_helper_;
+  LegacyStatsCollectorInterface* absl_nullable const legacy_stats_;
+  RtpSenderBase::SetStreamsObserver* absl_nullable const set_streams_observer_ =
+      nullptr;
   std::vector<RtpCodecCapability> codec_preferences_;
   std::vector<RtpCodecCapability> sendrecv_codec_preferences_;
   std::vector<RtpCodecCapability> sendonly_codec_preferences_;

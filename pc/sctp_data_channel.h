@@ -57,7 +57,7 @@ class SctpDataChannelControllerInterface {
   // need to wait for callbacks to tell when this completes.
   virtual void RemoveSctpDataStream(StreamId sid) = 0;
   // Notifies the controller of state changes.
-  virtual void OnChannelStateChanged(SctpDataChannel* data_channel,
+  virtual void OnChannelStateChanged(SctpDataChannel* absl_nonnull data_channel,
                                      DataChannelInterface::DataState state) = 0;
   virtual size_t buffered_amount(StreamId sid) const = 0;
   virtual size_t buffered_amount_low_threshold(StreamId sid) const = 0;
@@ -154,15 +154,15 @@ class SctpDataChannel : public DataChannelInterface {
       const InternalDataChannelInit& config,
       std::optional<int> max_message_size,
       scoped_refptr<PendingTaskSafetyFlag> controller_safety,
-      Thread* signaling_thread,
-      Thread* network_thread);
+      Thread* absl_nonnull signaling_thread,
+      Thread* absl_nonnull network_thread);
 
   // Instantiates an API proxy for a SctpDataChannel instance that will be
   // handed out to external callers.
   static absl_nonnull scoped_refptr<DataChannelInterface> CreateProxy(
       scoped_refptr<SctpDataChannel> channel);
 
-  void RegisterObserver(DataChannelObserver* observer) override;
+  void RegisterObserver(DataChannelObserver* absl_nonnull observer) override;
   void UnregisterObserver() override;
 
   std::string label() const override;
@@ -252,8 +252,8 @@ class SctpDataChannel : public DataChannelInterface {
                   bool connected_to_transport,
                   std::optional<int> max_message_size,
                   scoped_refptr<PendingTaskSafetyFlag> controller_safety,
-                  Thread* signaling_thread,
-                  Thread* network_thread);
+                  Thread* absl_nonnull signaling_thread,
+                  Thread* absl_nonnull network_thread);
   // The channel is deleted on the signaling thread. While the channel is open,
   // the controller keeps it alive on the network thread and when the channel
   // closes, the controller hands its reference over to the signaling thread.
@@ -300,8 +300,8 @@ class SctpDataChannel : public DataChannelInterface {
   }
   void MaybeSendOnBufferedAmountChanged() RTC_RUN_ON(network_thread_);
 
-  Thread* const signaling_thread_;
-  Thread* const network_thread_;
+  Thread* absl_nonnull const signaling_thread_;
+  Thread* absl_nonnull const network_thread_;
   std::optional<StreamId> id_n_ RTC_GUARDED_BY(network_thread_) = std::nullopt;
   const int internal_id_;
   const std::string label_;
@@ -314,10 +314,12 @@ class SctpDataChannel : public DataChannelInterface {
   // See the body of `MaybeSendOnBufferedAmountChanged`.
   size_t expected_buffer_amount_ = 0;
 
-  DataChannelObserver* observer_ RTC_GUARDED_BY(network_thread_) = nullptr;
+  DataChannelObserver* absl_nullable observer_ RTC_GUARDED_BY(network_thread_) =
+      nullptr;
   std::unique_ptr<ObserverAdapter> observer_adapter_
       RTC_GUARDED_BY(signaling_thread_);
-  CachedState* cached_state_ RTC_GUARDED_BY(signaling_thread_) = nullptr;
+  CachedState* absl_nullable cached_state_ RTC_GUARDED_BY(signaling_thread_) =
+      nullptr;
   DataState state_ RTC_GUARDED_BY(network_thread_) = kConnecting;
   RTCError error_ RTC_GUARDED_BY(network_thread_);
   uint32_t messages_sent_ RTC_GUARDED_BY(network_thread_) = 0;

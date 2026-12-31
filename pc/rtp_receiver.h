@@ -59,7 +59,7 @@ class RtpReceiverInternal : public RtpReceiverInterface {
   // Returns the underlying MediaEngine channel associated with this receiver.
   // May return nullptr if no channel is set.
   // Must be invoked on the network thread.
-  virtual MediaReceiveChannelInterface* media_channel() const = 0;
+  virtual MediaReceiveChannelInterface* absl_nullable media_channel() const = 0;
 
   // Sets the underlying MediaEngine channel associated with this RtpSender.
   // A VoiceMediaChannel should be used for audio RtpSenders and
@@ -68,7 +68,8 @@ class RtpReceiverInternal : public RtpReceiverInterface {
   // * SetMediaChannel(nullptr) must be called before the media channel is
   //   destroyed.
   // * This method must be invoked on the network thread.
-  virtual void SetMediaChannel(MediaReceiveChannelInterface* media_channel) = 0;
+  virtual void SetMediaChannel(
+      MediaReceiveChannelInterface* absl_nullable media_channel) = 0;
 
   // Configures the RtpReceiver with the underlying media channel, with the
   // given SSRC as the stream identifier.
@@ -154,7 +155,8 @@ class RtpReceiverBase : public RtpReceiverInternal {
 
   std::vector<RtpSource> GetSources() const override;
 
-  void SetObserver(RtpReceiverObserverInterface* observer) override;
+  void SetObserver(
+      RtpReceiverObserverInterface* absl_nullable observer) override;
 
   void NotifyFirstPacketReceived(uint32_t ssrc) override;
   void NotifyFirstPacketReceivedAfterReceptiveChange(uint32_t ssrc) override;
@@ -162,19 +164,20 @@ class RtpReceiverBase : public RtpReceiverInternal {
   void SetFrameTransformer(
       scoped_refptr<FrameTransformerInterface> frame_transformer) override;
 
-  MediaReceiveChannelInterface* media_channel() const override;
+  MediaReceiveChannelInterface* absl_nullable media_channel() const override;
 
   // Subclasses must call this from their override.
   void Stop() override;
 
  protected:
-  RtpReceiverBase(Thread* network_thread,
+  RtpReceiverBase(Thread* absl_nonnull network_thread,
                   absl::AnyInvocable<RTCError()> enable_sframe_at_owner,
-                  MediaReceiveChannelInterface* media_channel,
-                  Clock* clock = Clock::GetRealTimeClock());
+                  MediaReceiveChannelInterface* absl_nullable media_channel,
+                  Clock* absl_nonnull clock = Clock::GetRealTimeClock());
   ~RtpReceiverBase() override;
 
-  void set_media_channel(MediaReceiveChannelInterface* media_channel)
+  void set_media_channel(
+      MediaReceiveChannelInterface* absl_nullable media_channel)
       RTC_RUN_ON(network_thread_);
 
   // Alive only while a media channel is set.
@@ -183,7 +186,7 @@ class RtpReceiverBase : public RtpReceiverInternal {
   }
 
   RTC_NO_UNIQUE_ADDRESS SequenceChecker signaling_thread_checker_;
-  Thread* const network_thread_;
+  Thread* absl_nonnull const network_thread_;
   SourceTracker source_tracker_ RTC_GUARDED_BY(signaling_thread_checker_);
   std::optional<uint32_t> signaled_ssrc_ RTC_GUARDED_BY(network_thread_);
   // Signaling thread copy of `signaled_ssrc_`.
@@ -202,10 +205,11 @@ class RtpReceiverBase : public RtpReceiverInternal {
   // new first packet notification is issued for it.
   std::optional<uint32_t> unsignaled_ssrc_s_
       RTC_GUARDED_BY(signaling_thread_checker_);
-  MediaReceiveChannelInterface* media_channel_ RTC_GUARDED_BY(network_thread_);
+  MediaReceiveChannelInterface* absl_nullable media_channel_
+      RTC_GUARDED_BY(network_thread_);
   std::optional<SframeDecryptionConfig> sframe_decryption_config_
       RTC_GUARDED_BY(network_thread_);
-  RtpReceiverObserverInterface* observer_
+  RtpReceiverObserverInterface* absl_nullable observer_
       RTC_GUARDED_BY(&signaling_thread_checker_) = nullptr;
   bool received_first_packet_ RTC_GUARDED_BY(&signaling_thread_checker_) =
       false;

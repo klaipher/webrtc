@@ -65,7 +65,7 @@ class ConnectionContext final : public RefCountedNonVirtual<ConnectionContext> {
     // Ideally, access to the media engine should be constrained to the network
     // thread. This accessor is provided to help ensure that a reference is held
     // and that the call is being issued on the network thread.
-    MediaEngineInterface* media_engine() const;
+    MediaEngineInterface* absl_nullable media_engine() const;
 
    private:
     const scoped_refptr<ConnectionContext> c_;
@@ -76,39 +76,43 @@ class ConnectionContext final : public RefCountedNonVirtual<ConnectionContext> {
   ConnectionContext& operator=(const ConnectionContext&) = delete;
 
   // Functions called from PeerConnection and friends
-  SctpTransportFactoryInterface* sctp_transport_factory() const {
+  SctpTransportFactoryInterface* absl_nullable sctp_transport_factory() const {
     return sctp_factory_.get();
   }
 
   // Const access to the media engine is allowed from the signaling thread.
-  const MediaEngineInterface* media_engine() const {
+  const MediaEngineInterface* absl_nullable media_engine() const {
     return media_engine_.get();
   }
 
-  VoiceChannelFactoryInterface* voice_channel_factory();
-  VideoChannelFactoryInterface* video_channel_factory();
+  VoiceChannelFactoryInterface* absl_nullable voice_channel_factory();
+  VideoChannelFactoryInterface* absl_nullable video_channel_factory();
 
   bool is_configured_for_media() const { return is_configured_for_media_; }
 
-  Thread* signaling_thread() { return signaling_thread_; }
-  const Thread* signaling_thread() const { return signaling_thread_; }
-  Thread* network_thread() { return network_thread_; }
-  const Thread* network_thread() const { return network_thread_; }
+  Thread* absl_nonnull signaling_thread() { return signaling_thread_; }
+  const Thread* absl_nonnull signaling_thread() const {
+    return signaling_thread_;
+  }
+  Thread* absl_nonnull network_thread() { return network_thread_; }
+  const Thread* absl_nonnull network_thread() const { return network_thread_; }
 
   // Accessors only used from the PeerConnectionFactory class
-  NetworkManager* default_network_manager() const {
+  NetworkManager* absl_nonnull default_network_manager() const {
     RTC_DCHECK_RUN_ON(signaling_thread_);
     return default_network_manager_.get();
   }
-  PacketSocketFactory* default_socket_factory() const {
+  PacketSocketFactory* absl_nonnull default_socket_factory() const {
     RTC_DCHECK_RUN_ON(signaling_thread_);
     return default_socket_factory_.get();
   }
-  MediaFactory* call_factory() {
+  MediaFactory* absl_nullable call_factory() {
     RTC_DCHECK_RUN_ON(signaling_thread_);
     return call_factory_.get();
   }
-  UniqueRandomIdGenerator* ssrc_generator() { return &ssrc_generator_; }
+  UniqueRandomIdGenerator* absl_nonnull ssrc_generator() {
+    return &ssrc_generator_;
+  }
 
   // Apply global audio options. Must be called on the network thread.
   void ApplyGlobalAudioOptions(const AudioOptions& options);
@@ -125,7 +129,7 @@ class ConnectionContext final : public RefCountedNonVirtual<ConnectionContext> {
 
   // Non-const access requires using MediaEngineReference and calling methods
   // on the network thread.
-  MediaEngineInterface* media_engine_n();
+  MediaEngineInterface* absl_nullable media_engine_n();
 
   ConnectionContext(
       const Environment& env,
@@ -143,8 +147,8 @@ class ConnectionContext final : public RefCountedNonVirtual<ConnectionContext> {
   std::unique_ptr<Thread> owned_network_thread_
       RTC_GUARDED_BY(signaling_thread_);
   bool blocking_media_engine_destruction_;
-  Thread* const network_thread_;
-  Thread* const signaling_thread_;
+  Thread* absl_nonnull const network_thread_;
+  Thread* absl_nonnull const signaling_thread_;
 
   // This object is const over the lifetime of the ConnectionContext, and is
   // only altered in the destructor.

@@ -52,11 +52,11 @@ class RTC_EXPORT EncodedVideoFrameInjector
   absl_nonnull std::unique_ptr<VideoEncoderFactory> CreateEncoderFactory();
 
   // Methods called by ProxyVideoEncoder
-  void RegisterEncoder(ProxyVideoEncoder* encoder);
+  void RegisterEncoder(ProxyVideoEncoder* absl_nonnull encoder);
   void InvokeKeyFrameCallback();
   void InvokeBitrateInfoCallback(int32_t allocated_bitrate,
                                  int32_t available_outgoing_bitrate);
-  void UnregisterEncoder(ProxyVideoEncoder* encoder);
+  void UnregisterEncoder(ProxyVideoEncoder* absl_nonnull encoder);
 
  protected:
   EncodedVideoFrameInjector(KeyFrameCallback keyframe_callback,
@@ -76,7 +76,8 @@ class RTC_EXPORT EncodedVideoFrameInjector
   Mutex encoder_lock_;
   // Safe raw pointer, set to nullptr when the encoder is destroyed
   // via UnregisterEncoder in ProxyVideoEncoder destructor.
-  ProxyVideoEncoder* encoder_ RTC_GUARDED_BY(encoder_lock_) = nullptr;
+  ProxyVideoEncoder* absl_nullable encoder_ RTC_GUARDED_BY(encoder_lock_) =
+      nullptr;
   std::deque<std::unique_ptr<TransformableVideoFrameInterface>> buffered_frames_
       RTC_GUARDED_BY(encoder_lock_);
   static constexpr size_t kMaxBufferedFrames = 20;

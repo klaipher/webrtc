@@ -104,17 +104,18 @@ class BaseChannel : public ChannelInterface,
   // encryption, an SrtpTransport for SDES or a DtlsSrtpTransport for DTLS-SRTP.
   // Must be called on the network thread. It would replace the `SetTransports`
   // and its variants.
-  bool SetRtpTransport(RtpTransportInternal* rtp_transport) override;
+  bool SetRtpTransport(
+      RtpTransportInternal* absl_nullable rtp_transport) override;
 
-  RtpTransportInternal* rtp_transport() const {
+  RtpTransportInternal* absl_nullable rtp_transport() const {
     RTC_DCHECK_RUN_ON(network_thread_);
     return rtp_transport_;
   }
 
   // Channel control. Must be called on the network thread.
-  RTCError SetLocalContent(const MediaContentDescription* content,
+  RTCError SetLocalContent(const MediaContentDescription* absl_nonnull content,
                            SdpType type) override;
-  RTCError SetRemoteContent(const MediaContentDescription* content,
+  RTCError SetRemoteContent(const MediaContentDescription* absl_nonnull content,
                             SdpType type) override;
 
   void Enable(bool enable) override;
@@ -136,26 +137,30 @@ class BaseChannel : public ChannelInterface,
   // RtpPacketSinkInterface overrides.
   void OnRtpPacket(const RtpPacketReceived& packet) override;
 
-  MediaSendChannelInterface* media_send_channel() override {
+  MediaSendChannelInterface* absl_nonnull media_send_channel() override {
     return media_send_channel_.get();
   }
-  MediaReceiveChannelInterface* media_receive_channel() override {
+  MediaReceiveChannelInterface* absl_nonnull media_receive_channel() override {
     return media_receive_channel_.get();
   }
 
-  VideoMediaSendChannelInterface* video_media_send_channel() override {
+  VideoMediaSendChannelInterface* absl_nonnull video_media_send_channel()
+      override {
     RTC_CHECK_EQ(media_type_, MediaType::VIDEO);
     return media_send_channel_->AsVideoSendChannel();
   }
-  VoiceMediaSendChannelInterface* voice_media_send_channel() override {
+  VoiceMediaSendChannelInterface* absl_nonnull voice_media_send_channel()
+      override {
     RTC_CHECK_EQ(media_type_, MediaType::AUDIO);
     return media_send_channel_->AsVoiceSendChannel();
   }
-  VideoMediaReceiveChannelInterface* video_media_receive_channel() override {
+  VideoMediaReceiveChannelInterface* absl_nonnull video_media_receive_channel()
+      override {
     RTC_CHECK_EQ(media_type_, MediaType::VIDEO);
     return media_receive_channel_->AsVideoReceiveChannel();
   }
-  VoiceMediaReceiveChannelInterface* voice_media_receive_channel() override {
+  VoiceMediaReceiveChannelInterface* absl_nonnull voice_media_receive_channel()
+      override {
     RTC_CHECK_EQ(media_type_, MediaType::AUDIO);
     return media_receive_channel_->AsVoiceReceiveChannel();
   }
@@ -188,7 +193,9 @@ class BaseChannel : public ChannelInterface,
   }
 
   bool enabled() const RTC_RUN_ON(network_thread_) { return enabled_; }
-  TaskQueueBase* signaling_thread() const { return signaling_thread_; }
+  TaskQueueBase* absl_nonnull signaling_thread() const {
+    return signaling_thread_;
+  }
 
   // Call to verify that:
   // * The required content description directions have been set.
@@ -202,16 +209,16 @@ class BaseChannel : public ChannelInterface,
   bool IsReadyToSendMedia_n() const RTC_RUN_ON(network_thread_);
 
   // NetworkInterface implementation, called by MediaEngine
-  bool SendPacket(CopyOnWriteBuffer* packet,
+  bool SendPacket(CopyOnWriteBuffer* absl_nonnull packet,
                   const AsyncSocketPacketOptions& options) override;
-  bool SendRtcp(CopyOnWriteBuffer* packet,
+  bool SendRtcp(CopyOnWriteBuffer* absl_nonnull packet,
                 const AsyncSocketPacketOptions& options) override;
 
   // From RtpTransportInternal
   void OnWritableState(bool writable);
 
   bool SendPacket(bool rtcp,
-                  CopyOnWriteBuffer* packet,
+                  CopyOnWriteBuffer* absl_nonnull packet,
                   const AsyncSocketPacketOptions& options);
 
   void EnableMedia_n() RTC_RUN_ON(network_thread_);
@@ -231,8 +238,9 @@ class BaseChannel : public ChannelInterface,
 
   RTCError UpdateLocalStreams_n(const std::vector<StreamParams>& streams,
                                 SdpType type) RTC_RUN_ON(network_thread_);
-  RTCError UpdateRemoteStreams_n(const MediaContentDescription* content,
-                                 SdpType type) RTC_RUN_ON(network_thread_);
+  RTCError UpdateRemoteStreams_n(
+      const MediaContentDescription* absl_nonnull content,
+      SdpType type) RTC_RUN_ON(network_thread_);
 
   // Returns a list of RTP header extensions where any extension URI is unique.
   // Encrypted extensions will be either preferred or discarded, depending on
@@ -252,9 +260,9 @@ class BaseChannel : public ChannelInterface,
   // Registers a demuxer criteria with the transport, on the network thread.
   // This function will fail if there's no transport of if a sink is already
   // registered for this channel's demuxer_critera().
-  bool RegisterRtpDemuxerSink_n(const MediaContentDescription* content,
-                                std::vector<uint32_t> removed_ssrcs = {})
-      RTC_RUN_ON(network_thread_);
+  bool RegisterRtpDemuxerSink_n(
+      const MediaContentDescription* absl_nonnull content,
+      std::vector<uint32_t> removed_ssrcs = {}) RTC_RUN_ON(network_thread_);
 
   // Return description of media channel to facilitate logging
   std::string ToString() const;
@@ -263,7 +271,7 @@ class BaseChannel : public ChannelInterface,
   const std::unique_ptr<MediaReceiveChannelInterface> media_receive_channel_;
 
  private:
-  bool ConnectToRtpTransport_n(RtpTransportInternal* rtp_transport)
+  bool ConnectToRtpTransport_n(RtpTransportInternal* absl_nonnull rtp_transport)
       RTC_RUN_ON(network_thread_);
   void DisconnectFromRtpTransport_n(bool permanent_teardown)
       RTC_RUN_ON(network_thread_);
@@ -271,8 +279,8 @@ class BaseChannel : public ChannelInterface,
   // Only called on the network thread.
   RtpDemuxerCriteria demuxer_criteria() const RTC_RUN_ON(network_thread_);
 
-  Thread* const network_thread_;
-  TaskQueueBase* const signaling_thread_;
+  Thread* absl_nonnull const network_thread_;
+  TaskQueueBase* absl_nonnull const signaling_thread_;
   scoped_refptr<PendingTaskSafetyFlag> alive_;
 
   // The functions are deleted after they have been called.
@@ -283,8 +291,8 @@ class BaseChannel : public ChannelInterface,
   absl::AnyInvocable<void(const RtpPacketReceived&)> on_packet_received_n_
       RTC_GUARDED_BY(network_thread_);
 
-  RtpTransportInternal* rtp_transport_ RTC_GUARDED_BY(network_thread_) =
-      nullptr;
+  RtpTransportInternal* absl_nullable rtp_transport_
+      RTC_GUARDED_BY(network_thread_) = nullptr;
 
   std::vector<std::pair<Socket::Option, int>> socket_options_
       RTC_GUARDED_BY(network_thread_);
@@ -325,7 +333,7 @@ class BaseChannel : public ChannelInterface,
   // This is needed in cases where SSRCs are not negotiated or set explicitly
   // like in Simulcast.
   // This object is not owned by the channel so it must outlive it.
-  UniqueRandomIdGenerator* const ssrc_generator_;
+  UniqueRandomIdGenerator* absl_nonnull const ssrc_generator_;
 };
 
 }  //  namespace webrtc

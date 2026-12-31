@@ -68,7 +68,7 @@ class CodecVendor {
   RTCErrorOr<std::vector<Codec>> GetNegotiatedCodecsForOffer(
       const MediaDescriptionOptions& media_description_options,
       const MediaSessionOptions& session_options,
-      const ContentInfo* current_content,
+      const ContentInfo* absl_nullable current_content,
       PayloadTypeSuggester& pt_suggester);
 
   RTCErrorOr<Codecs> GetNegotiatedCodecsForAnswer(
@@ -76,7 +76,7 @@ class CodecVendor {
       const MediaSessionOptions& session_options,
       RtpTransceiverDirection offer_rtd,
       RtpTransceiverDirection answer_rtd,
-      const ContentInfo* current_content,
+      const ContentInfo* absl_nullable current_content,
       std::span<const Codec> codecs_from_offer,
       PayloadTypeSuggester& pt_suggester);
 
@@ -153,11 +153,12 @@ class CodecVendor {
 class CodecLookupHelper {
  public:
   virtual ~CodecLookupHelper() = default;
-  virtual ::webrtc::PayloadTypeSuggester* PayloadTypeSuggester() = 0;
+  virtual ::webrtc::PayloadTypeSuggester* absl_nonnull
+  PayloadTypeSuggester() = 0;
   // Look up the codec vendor to use, depending on context.
   // This call may get additional arguments in the future, to aid
   // in selection of the correct context.
-  virtual CodecVendor* GetCodecVendor() = 0;
+  virtual CodecVendor* absl_nonnull GetCodecVendor() = 0;
 };
 
 // A helper function to merge codecs numbered in one PT numberspace

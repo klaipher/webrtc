@@ -65,7 +65,7 @@ class SdpPayloadTypeSuggester : public PayloadTypeSuggester {
       const RtpExtension& extension,
       bool local) override;
   // Updating the bundle mappings and recording PT assignments
-  RTCError Update(const SessionDescription* description,
+  RTCError Update(const SessionDescription* absl_nonnull description,
                   bool local,
                   SdpType type);
 
