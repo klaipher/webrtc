@@ -9,6 +9,15 @@ differences below are ours. It is the one WebRTC source for Nanogram iOS, macOS 
 [CHANGELOG.md](CHANGELOG.md). Build files per platform: [nanogram/BUILD-FILES.md](nanogram/BUILD-FILES.md).
 Format: docs/fork-records.md in klaipher/nanogram.
 
+### Pointer contracts in WebRTC headers
+- What: Annotate raw pointers and proxy declarations with the existing Abseil nullability types.
+- Why: Apple Clang checks pointer declarations in headers that already contain nullability annotations.
+- Where: `api/`, `audio/`, `call/`, `logging/`, `media/`, `modules/`, `p2p/`, `pc/`, `rtc_base/`, and `video/`
+  (`76f244d`, `a3c4c0b`, `e70985b`, `5758820`, `3acb9b9`, `c457a68`, `7396e9f`, `d6f2822`, `1ba1018`, `c3cefd3`).
+- Upstream: yes, the annotations describe existing pointer contracts and use Abseil compiler feature checks.
+- Sync: Build the shared WebRTC target with the platform toolchain and check its compiler output for
+  `-Wnullability-completeness`, including declarations expanded from `pc/proxy.h`.
+
 ### On-demand iOS Metal drawing
 - What: The iOS Metal renderer coalesces frame notifications on the main queue and keeps the timed render loop paused.
 - Why: Avoid empty draws between video frames. A decoder thread can publish the latest frame without calling UIKit.
