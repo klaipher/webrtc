@@ -9,6 +9,16 @@ differences below are ours. It is the one WebRTC source for Nanogram iOS, macOS 
 [CHANGELOG.md](CHANGELOG.md). Build files per platform: [nanogram/BUILD-FILES.md](nanogram/BUILD-FILES.md).
 Format: docs/fork-records.md in klaipher/nanogram.
 
+### Empty members in the macOS WebRTC archive
+- What: The Apple CMake merge omits arm64 Mach-O members containing an empty text section and a single local assembler
+  label. `libtool` still builds the archive and its symbol index.
+- Why: Clang emits these empty objects for inactive WebRTC, Abseil and libyuv translation units. The merged archive
+  does not need them.
+- Where: `cmake/libabsl.cmake`, `nanogram/merge_apple_archives.py` (`4bafb53`).
+- Upstream: partly. The filter applies to Apple static archives, and the integration targets Nanogram's archive merge.
+- Sync: Run `python3 -m unittest discover -s nanogram -p test_merge_apple_archives.py` and inspect Apple packaging
+  diagnostics after updating the toolchain or an input library. The filter preserves unfamiliar object layouts.
+
 ### Pointer contracts in WebRTC headers
 - What: Annotate raw pointers, audio device output arrays and proxy declarations with the existing Abseil
   nullability types.

@@ -7,6 +7,9 @@ moved under their date when the app repositories pin them.
 
 ## Unreleased
 
+- 2026-12-31 (`4bafb53`): The macOS WebRTC archive merge omits the empty Mach-O members emitted for
+  inactive source files. Preserve the order, bytes and symbols of the remaining members.
+
 - 2026-12-31 (`e3e561f`): Annotate the audio device name and GUID output arrays with their existing
   null handling. Clang checks these parameters in both playback and recording enumeration.
 
