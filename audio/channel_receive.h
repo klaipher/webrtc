@@ -95,7 +95,7 @@ class ChannelReceiveInterface : public RtpPacketSinkInterface {
  public:
   ~ChannelReceiveInterface() override = default;
 
-  virtual void SetSink(AudioSinkInterface* sink) = 0;
+  virtual void SetSink(AudioSinkInterface* absl_nullable sink) = 0;
 
   virtual void SetReceiveCodecs(
       const std::map<int, SdpAudioFormat>& codecs) = 0;
@@ -107,7 +107,8 @@ class ChannelReceiveInterface : public RtpPacketSinkInterface {
   virtual std::optional<std::pair<int, SdpAudioFormat>> GetReceiveCodec()
       const = 0;
 
-  virtual void ReceivedRTCPPacket(const uint8_t* data, size_t length) = 0;
+  virtual void ReceivedRTCPPacket(const uint8_t* absl_nullable data,
+                                  size_t length) = 0;
 
   virtual void SetChannelOutputVolumeScaling(float scaling) = 0;
   virtual int GetSpeechOutputLevelFullRange() const = 0;
@@ -149,7 +150,7 @@ class ChannelReceiveInterface : public RtpPacketSinkInterface {
 
   virtual AudioMixer::Source::AudioFrameInfo GetAudioFrameWithInfo(
       int sample_rate_hz,
-      AudioFrame* audio_frame) = 0;
+      AudioFrame* absl_nonnull audio_frame) = 0;
 
   virtual int PreferredSampleRate() const = 0;
 

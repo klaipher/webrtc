@@ -41,7 +41,7 @@ class AsyncTCPSocketBase : public AsyncPacketSocket {
   using AsyncPacketSocket::SendTo;
 
   // Pure virtual methods to send and recv data.
-  int Send(const void* pv,
+  int Send(const void* absl_nullable pv,
            size_t cb,
            const AsyncSocketPacketOptions& options) override = 0;
   // Must return the number of bytes processed.
@@ -49,14 +49,14 @@ class AsyncTCPSocketBase : public AsyncPacketSocket {
 
   SocketAddress GetLocalAddress() const override;
   SocketAddress GetRemoteAddress() const override;
-  int SendTo(const void* pv,
+  int SendTo(const void* absl_nullable pv,
              size_t cb,
              const SocketAddress& addr,
              const AsyncSocketPacketOptions& options) override;
   int Close() override;
 
   State GetState() const override;
-  int GetOption(Socket::Option opt, int* value) override;
+  int GetOption(Socket::Option opt, int* absl_nonnull value) override;
   int SetOption(Socket::Option opt, int value) override;
   int GetError() const override;
   void SetError(int error) override;
@@ -64,7 +64,7 @@ class AsyncTCPSocketBase : public AsyncPacketSocket {
  protected:
   int FlushOutBuffer();
   // Add data to `outbuf_`.
-  void AppendToOutBuffer(const void* pv, size_t cb);
+  void AppendToOutBuffer(const void* absl_nullable pv, size_t cb);
 
   // Helper methods for `outpos_`.
   bool IsOutBufferEmpty() const { return outbuf_.empty(); }
@@ -72,10 +72,10 @@ class AsyncTCPSocketBase : public AsyncPacketSocket {
 
  private:
   // Called by the underlying socket
-  void OnConnectEvent(Socket* socket);
-  void OnReadEvent(Socket* socket);
-  void OnWriteEvent(Socket* socket);
-  void OnCloseEvent(Socket* socket, int error);
+  void OnConnectEvent(Socket* absl_nonnull socket);
+  void OnReadEvent(Socket* absl_nonnull socket);
+  void OnWriteEvent(Socket* absl_nonnull socket);
+  void OnCloseEvent(Socket* absl_nonnull socket, int error);
 
   absl_nonnull std::unique_ptr<Socket> socket_;
   Buffer inbuf_;
@@ -95,7 +95,7 @@ class AsyncTCPSocket : public AsyncTCPSocketBase {
   using AsyncTCPSocketBase::Send;
   using AsyncTCPSocketBase::SendTo;
 
-  int Send(const void* pv,
+  int Send(const void* absl_nullable pv,
            size_t cb,
            const AsyncSocketPacketOptions& options) override;
   size_t ProcessInput(std::span<const uint8_t>) override;
@@ -116,7 +116,7 @@ class AsyncTcpListenSocket : public AsyncListenSocket {
 
  private:
   // Called by the underlying socket
-  void OnReadEvent(Socket* socket);
+  void OnReadEvent(Socket* absl_nonnull socket);
   virtual void HandleIncomingConnection(std::unique_ptr<Socket> socket);
 
   const Environment env_;

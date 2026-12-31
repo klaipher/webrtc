@@ -38,10 +38,11 @@ namespace webrtc {
 // VideoCodingModule api.
 class VideoReceiver2 {
  public:
-  VideoReceiver2(Clock* clock,
-                 VCMTiming* timing,
-                 const FieldTrialsView& field_trials,
-                 CorruptionScoreCalculator* corruption_score_calculator);
+  VideoReceiver2(
+      Clock* absl_nonnull clock,
+      VCMTiming* absl_nonnull timing,
+      const FieldTrialsView& field_trials,
+      CorruptionScoreCalculator* absl_nullable corruption_score_calculator);
   ~VideoReceiver2();
 
   // Called on the worker thread. A non-null `decode_queue` is passed when the
@@ -57,9 +58,10 @@ class VideoReceiver2 {
                                uint8_t payload_type);
 
   bool IsExternalDecoderRegistered(uint8_t payload_type) const;
-  int32_t RegisterReceiveCallback(VCMReceiveCallback* receive_callback);
+  int32_t RegisterReceiveCallback(
+      VCMReceiveCallback* absl_nullable receive_callback);
 
-  int32_t Decode(const EncodedFrame* frame);
+  int32_t Decode(const EncodedFrame* absl_nonnull frame);
 
  private:
   // Sequence checker that validates the calling thread context across stream
@@ -86,15 +88,15 @@ class VideoReceiver2 {
 
    private:
 #if RTC_DCHECK_IS_ON
-    TaskQueueBase* const construction_queue_;
-    TaskQueueBase* active_queue_;
+    TaskQueueBase* absl_nullable const construction_queue_;
+    TaskQueueBase* absl_nullable active_queue_;
 #endif
   };
 
   PhasedSequenceChecker phased_sequence_checker_;
   RTC_NO_UNIQUE_ADDRESS SequenceChecker construction_sequence_checker_;
   RTC_NO_UNIQUE_ADDRESS SequenceChecker decoder_sequence_checker_;
-  Clock* const clock_;
+  Clock* absl_nonnull const clock_;
   VCMDecodedFrameCallback decoded_frame_callback_;
   // Callbacks are set before the decoder thread starts.
   // Once the decoder thread has been started, usage of `_codecDataBase` moves

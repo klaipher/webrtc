@@ -73,7 +73,7 @@ class RtpPacketizer {
   // Get the next payload with payload header.
   // Write payload and set marker bit of the `packet`.
   // Returns true on success, false otherwise.
-  virtual bool NextPacket(RtpPacketToSend* packet) = 0;
+  virtual bool NextPacket(RtpPacketToSend* absl_nonnull packet) = 0;
 
   // Splits `payload_size` into sum of integers with respect to `limits`.
   // Returns empty vector on failure.

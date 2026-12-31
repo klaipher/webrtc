@@ -62,10 +62,11 @@ class AudioDeviceModuleImpl : public AudioDeviceModuleForTest {
   int32_t AttachAudioBuffer();
 
   // Retrieve the currently utilized audio layer
-  int32_t ActiveAudioLayer(AudioLayer* audioLayer) const override;
+  int32_t ActiveAudioLayer(AudioLayer* absl_nonnull audioLayer) const override;
 
   // Full-duplex transportation of PCM audio
-  int32_t RegisterAudioCallback(AudioTransport* audioCallback) override;
+  int32_t RegisterAudioCallback(
+      AudioTransport* absl_nullable audioCallback) override;
 
   // Main initializaton and termination
   int32_t Init() override;
@@ -89,10 +90,10 @@ class AudioDeviceModuleImpl : public AudioDeviceModuleForTest {
   int32_t SetRecordingDevice(WindowsDeviceType device) override;
 
   // Audio transport initialization
-  int32_t PlayoutIsAvailable(bool* available) override;
+  int32_t PlayoutIsAvailable(bool* absl_nonnull available) override;
   int32_t InitPlayout() override;
   bool PlayoutIsInitialized() const override;
-  int32_t RecordingIsAvailable(bool* available) override;
+  int32_t RecordingIsAvailable(bool* absl_nonnull available) override;
   int32_t InitRecording() override;
   bool RecordingIsInitialized() const override;
 
@@ -111,39 +112,40 @@ class AudioDeviceModuleImpl : public AudioDeviceModuleForTest {
   bool MicrophoneIsInitialized() const override;
 
   // Speaker volume controls
-  int32_t SpeakerVolumeIsAvailable(bool* available) override;
+  int32_t SpeakerVolumeIsAvailable(bool* absl_nonnull available) override;
   int32_t SetSpeakerVolume(uint32_t volume) override;
-  int32_t SpeakerVolume(uint32_t* volume) const override;
-  int32_t MaxSpeakerVolume(uint32_t* maxVolume) const override;
-  int32_t MinSpeakerVolume(uint32_t* minVolume) const override;
+  int32_t SpeakerVolume(uint32_t* absl_nonnull volume) const override;
+  int32_t MaxSpeakerVolume(uint32_t* absl_nonnull maxVolume) const override;
+  int32_t MinSpeakerVolume(uint32_t* absl_nonnull minVolume) const override;
 
   // Microphone volume controls
-  int32_t MicrophoneVolumeIsAvailable(bool* available) override;
+  int32_t MicrophoneVolumeIsAvailable(bool* absl_nonnull available) override;
   int32_t SetMicrophoneVolume(uint32_t volume) override;
-  int32_t MicrophoneVolume(uint32_t* volume) const override;
-  int32_t MaxMicrophoneVolume(uint32_t* maxVolume) const override;
-  int32_t MinMicrophoneVolume(uint32_t* minVolume) const override;
+  int32_t MicrophoneVolume(uint32_t* absl_nonnull volume) const override;
+  int32_t MaxMicrophoneVolume(uint32_t* absl_nonnull maxVolume) const override;
+  int32_t MinMicrophoneVolume(uint32_t* absl_nonnull minVolume) const override;
 
   // Speaker mute control
-  int32_t SpeakerMuteIsAvailable(bool* available) override;
+  int32_t SpeakerMuteIsAvailable(bool* absl_nonnull available) override;
   int32_t SetSpeakerMute(bool enable) override;
-  int32_t SpeakerMute(bool* enabled) const override;
+  int32_t SpeakerMute(bool* absl_nonnull enabled) const override;
 
   // Microphone mute control
-  int32_t MicrophoneMuteIsAvailable(bool* available) override;
+  int32_t MicrophoneMuteIsAvailable(bool* absl_nonnull available) override;
   int32_t SetMicrophoneMute(bool enable) override;
-  int32_t MicrophoneMute(bool* enabled) const override;
+  int32_t MicrophoneMute(bool* absl_nonnull enabled) const override;
 
   // Stereo support
-  int32_t StereoPlayoutIsAvailable(bool* available) const override;
+  int32_t StereoPlayoutIsAvailable(bool* absl_nonnull available) const override;
   int32_t SetStereoPlayout(bool enable) override;
-  int32_t StereoPlayout(bool* enabled) const override;
-  int32_t StereoRecordingIsAvailable(bool* available) const override;
+  int32_t StereoPlayout(bool* absl_nonnull enabled) const override;
+  int32_t StereoRecordingIsAvailable(
+      bool* absl_nonnull available) const override;
   int32_t SetStereoRecording(bool enable) override;
-  int32_t StereoRecording(bool* enabled) const override;
+  int32_t StereoRecording(bool* absl_nonnull enabled) const override;
 
   // Delay information and control
-  int32_t PlayoutDelay(uint16_t* delayMS) const override;
+  int32_t PlayoutDelay(uint16_t* absl_nonnull delayMS) const override;
 
   bool BuiltInAECIsAvailable() const override;
   int32_t EnableBuiltInAEC(bool enable) override;
@@ -156,11 +158,15 @@ class AudioDeviceModuleImpl : public AudioDeviceModuleForTest {
   int32_t GetPlayoutUnderrunCount() const override;
 
 #if defined(WEBRTC_IOS)
-  int GetPlayoutAudioParameters(AudioParameters* params) const override;
-  int GetRecordAudioParameters(AudioParameters* params) const override;
+  int GetPlayoutAudioParameters(
+      AudioParameters* absl_nonnull params) const override;
+  int GetRecordAudioParameters(
+      AudioParameters* absl_nonnull params) const override;
 #endif  // WEBRTC_IOS
 
-  AudioDeviceBuffer* GetAudioDeviceBuffer() { return &audio_device_buffer_; }
+  AudioDeviceBuffer* absl_nonnull GetAudioDeviceBuffer() {
+    return &audio_device_buffer_;
+  }
 
   int RestartPlayoutInternally() override { return -1; }
   int RestartRecordingInternally() override { return -1; }

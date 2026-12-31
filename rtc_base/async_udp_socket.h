@@ -46,28 +46,28 @@ class AsyncUDPSocket : public AsyncPacketSocket {
 
   SocketAddress GetLocalAddress() const override;
   SocketAddress GetRemoteAddress() const override;
-  int Send(const void* pv,
+  int Send(const void* absl_nullable pv,
            size_t cb,
            const AsyncSocketPacketOptions& options) override;
-  int SendTo(const void* pv,
+  int SendTo(const void* absl_nullable pv,
              size_t cb,
              const SocketAddress& addr,
              const AsyncSocketPacketOptions& options) override;
   int Close() override;
 
   State GetState() const override;
-  int GetOption(Socket::Option opt, int* value) override;
+  int GetOption(Socket::Option opt, int* absl_nonnull value) override;
   int SetOption(Socket::Option opt, int value) override;
   int GetError() const override;
   void SetError(int error) override;
 
  private:
   // called when the underlying socket is connected - DTLS handshake case
-  void OnConnectEvent(Socket* socket);
+  void OnConnectEvent(Socket* absl_nonnull socket);
   // Called when the underlying socket is ready to be read from.
-  void OnReadEvent(Socket* socket);
+  void OnReadEvent(Socket* absl_nonnull socket);
   // Called when the underlying socket is ready to send.
-  void OnWriteEvent(Socket* socket);
+  void OnWriteEvent(Socket* absl_nonnull socket);
 
   const Environment env_;
   RTC_NO_UNIQUE_ADDRESS SequenceChecker sequence_checker_;

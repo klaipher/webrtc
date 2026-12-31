@@ -70,16 +70,18 @@ class RTC_EXPORT DesktopFrame {
   uint8_t* absl_nullable data() const { return data_; }
 
   // Texture used for the frame.
-  FrameTexture* texture() const { return texture_; }
+  FrameTexture* absl_nullable texture() const { return texture_; }
 
   // SharedMemory used for the buffer or NULL if memory is allocated on the
   // heap. The result is guaranteed to be deleted only after the frame is
   // deleted (classes that inherit from DesktopFrame must ensure it).
-  SharedMemory* shared_memory() const { return shared_memory_; }
+  SharedMemory* absl_nullable shared_memory() const { return shared_memory_; }
 
   // Indicates region of the screen that has changed since the previous frame.
   const DesktopRegion& updated_region() const { return updated_region_; }
-  DesktopRegion* mutable_updated_region() { return &updated_region_; }
+  DesktopRegion* absl_nonnull mutable_updated_region() {
+    return &updated_region_;
+  }
 
   // DPI of the screen being captured. May be set to zero, e.g. if DPI is
   // unknown.
@@ -107,7 +109,7 @@ class RTC_EXPORT DesktopFrame {
 
   // Copies pixels from a buffer or another frame. `dest_rect` rect must lay
   // within bounds of this frame.
-  void CopyPixelsFrom(const uint8_t* src_buffer,
+  void CopyPixelsFrom(const uint8_t* absl_nonnull src_buffer,
                       int src_stride,
                       const DesktopRect& dest_rect);
   void CopyPixelsFrom(const DesktopFrame& src_frame,
@@ -125,7 +127,7 @@ class RTC_EXPORT DesktopFrame {
                                   double vertical_scale);
 
   // A helper to return the data pointer of a frame at the specified position.
-  uint8_t* GetFrameDataAtPos(const DesktopVector& pos) const;
+  uint8_t* absl_nonnull GetFrameDataAtPos(const DesktopVector& pos) const;
 
   // The DesktopCapturer implementation which generates current DesktopFrame.
   // Not all DesktopCapturer implementations set this field; it's set to
@@ -149,7 +151,7 @@ class RTC_EXPORT DesktopFrame {
   // instance takes the ownership of `other`, so other components cannot access
   // `other` anymore. For example, CroppedDesktopFrame and
   // DesktopFrameWithCursor.
-  void MoveFrameInfoFrom(DesktopFrame* other);
+  void MoveFrameInfoFrom(DesktopFrame* absl_nonnull other);
 
   // Set and get the ICC profile of the frame data pixels. Useful to build the
   // a ColorSpace object from clients of webrtc library like chromium. The
@@ -172,22 +174,22 @@ class RTC_EXPORT DesktopFrame {
   // Deprecated, use the next constructor.
   DesktopFrame(DesktopSize size,
                int stride,
-               uint8_t* data,
-               SharedMemory* shared_memory);
+               uint8_t* absl_nullable data,
+               SharedMemory* absl_nullable shared_memory);
 
   DesktopFrame(DesktopSize size,
                int stride,
                FourCC pixel_format,
-               uint8_t* data,
-               SharedMemory* shared_memory,
-               FrameTexture* texture = nullptr);
+               uint8_t* absl_nullable data,
+               SharedMemory* absl_nullable shared_memory,
+               FrameTexture* absl_nullable texture = nullptr);
 
   // Ownership of the buffers is defined by the classes that inherit from this
   // class. They must guarantee that the buffer is not deleted before the frame
   // is deleted.
-  uint8_t* const data_;
-  SharedMemory* const shared_memory_;
-  FrameTexture* texture_;
+  uint8_t* absl_nullable const data_;
+  SharedMemory* absl_nullable const shared_memory_;
+  FrameTexture* absl_nullable texture_;
 
  private:
   const DesktopSize size_;
@@ -227,7 +229,7 @@ class RTC_EXPORT BasicDesktopFrame : public DesktopFrame {
 
   // Creates a BasicDesktopFrame that contains copy of `frame`.
   // TODO(zijiehe): Return std::unique_ptr<DesktopFrame>
-  static DesktopFrame* CopyOf(const DesktopFrame& frame);
+  static DesktopFrame* absl_nonnull CopyOf(const DesktopFrame& frame);
 };
 
 // A DesktopFrame that stores data in shared memory.
@@ -239,7 +241,7 @@ class RTC_EXPORT SharedMemoryDesktopFrame : public DesktopFrame {
   static std::unique_ptr<DesktopFrame> Create(
       DesktopSize size,
       FourCC pixel_format,
-      SharedMemoryFactory* shared_memory_factory);
+      SharedMemoryFactory* absl_nonnull shared_memory_factory);
 
   // TODO(bugs.webrtc.org/436974448): Remove.
   // Deprecated, use the last constructor.
@@ -252,7 +254,7 @@ class RTC_EXPORT SharedMemoryDesktopFrame : public DesktopFrame {
   SharedMemoryDesktopFrame(DesktopSize size,
                            int stride,
                            FourCC pixel_format,
-                           SharedMemory* shared_memory);
+                           SharedMemory* absl_nonnull shared_memory);
 
   // Preferred.
   SharedMemoryDesktopFrame(DesktopSize size,
@@ -276,7 +278,7 @@ class RTC_EXPORT SharedMemoryDesktopFrame : public DesktopFrame {
   SharedMemoryDesktopFrame(DesktopRect rect,
                            int stride,
                            FourCC pixel_format,
-                           SharedMemory* shared_memory);
+                           SharedMemory* absl_nonnull shared_memory);
 };
 
 }  // namespace webrtc

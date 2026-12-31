@@ -98,22 +98,23 @@ class RtpVideoStreamReceiver2 : public RecoveredPacketReceiver,
 
   RtpVideoStreamReceiver2(
       const Environment& env,
-      TaskQueueBase* network_queue,
-      Transport* transport,
-      RtcpRttStats* rtt_stats,
+      TaskQueueBase* absl_nonnull network_queue,
+      Transport* absl_nullable transport,
+      RtcpRttStats* absl_nullable rtt_stats,
       // The packet router is optional; if provided, the RtpRtcp module for this
       // stream is registered as a candidate for sending REMB and transport
       // feedback.
-      PacketRouter* packet_router,
-      const VideoReceiveStreamInterface::Config* config,
+      PacketRouter* absl_nullable packet_router,
+      const VideoReceiveStreamInterface::Config* absl_nonnull config,
       TimeDelta max_wait_for_keyframe,
-      ReceiveStatistics* rtp_receive_statistics,
-      RtcpPacketTypeCounterObserver* rtcp_packet_type_counter_observer,
-      RtcpCnameCallback* rtcp_cname_callback,
-      NackPeriodicProcessor* nack_periodic_processor,
+      ReceiveStatistics* absl_nonnull rtp_receive_statistics,
+      RtcpPacketTypeCounterObserver* absl_nullable
+          rtcp_packet_type_counter_observer,
+      RtcpCnameCallback* absl_nullable rtcp_cname_callback,
+      NackPeriodicProcessor* absl_nonnull nack_periodic_processor,
       // The KeyFrameRequestSender is optional; if not provided, key frame
       // requests are sent via the internal RtpRtcp module.
-      OnCompleteFrameCallback* complete_frame_callback,
+      OnCompleteFrameCallback* absl_nonnull complete_frame_callback,
       scoped_refptr<FrameDecryptorInterface> frame_decryptor,
       scoped_refptr<FrameTransformerInterface> frame_transformer,
       absl::AnyInvocable<void(uint32_t ssrc) &&> on_first_packet);
@@ -222,7 +223,7 @@ class RtpVideoStreamReceiver2 : public RecoveredPacketReceiver,
   // packet handlers such as FlexFec. Must be called on the packet delivery
   // thread (same context as `OnRtpPacket` is called on, i.e. the network
   // thread).
-  void SetPacketSink(RtpPacketSinkInterface* packet_sink);
+  void SetPacketSink(RtpPacketSinkInterface* absl_nullable packet_sink);
 
   void SetNackHistory(TimeDelta history);
   void SetMaxWaitForKeyframe(TimeDelta max_wait_for_keyframe);
@@ -258,9 +259,10 @@ class RtpVideoStreamReceiver2 : public RecoveredPacketReceiver,
   // former taking precedence over the latter.
   class RtcpFeedbackBuffer : public KeyFrameRequestSender, public NackSender {
    public:
-    RtcpFeedbackBuffer(KeyFrameRequestSender* key_frame_request_sender,
-                       NackSender* nack_sender,
-                       TaskQueueBase* network_queue);
+    RtcpFeedbackBuffer(
+        KeyFrameRequestSender* absl_nonnull key_frame_request_sender,
+        NackSender* absl_nonnull nack_sender,
+        TaskQueueBase* absl_nonnull network_queue);
 
     ~RtcpFeedbackBuffer() override = default;
 
@@ -276,8 +278,8 @@ class RtpVideoStreamReceiver2 : public RecoveredPacketReceiver,
 
    private:
     RTC_NO_UNIQUE_ADDRESS SequenceChecker network_task_checker_;
-    KeyFrameRequestSender* const key_frame_request_sender_;
-    NackSender* const nack_sender_;
+    KeyFrameRequestSender* absl_nonnull const key_frame_request_sender_;
+    NackSender* absl_nonnull const nack_sender_;
 
     // Key-frame-request-related state.
     bool request_key_frame_ RTC_GUARDED_BY(network_task_checker_);
@@ -335,7 +337,7 @@ class RtpVideoStreamReceiver2 : public RecoveredPacketReceiver,
       RTC_RUN_ON(network_queue_);
   ParseGenericDependenciesResult ParseGenericDependenciesExtension(
       const RtpPacketReceived& rtp_packet,
-      RTPVideoHeader* video_header) RTC_RUN_ON(network_queue_);
+      RTPVideoHeader* absl_nonnull video_header) RTC_RUN_ON(network_queue_);
   void OnAssembledFrame(std::unique_ptr<RtpFrameObject> frame)
       RTC_RUN_ON(network_queue_);
   void UpdatePacketReceiveTimestamps(const RtpPacketReceived& packet,
@@ -348,12 +350,12 @@ class RtpVideoStreamReceiver2 : public RecoveredPacketReceiver,
       RTC_RUN_ON(network_queue_);
 
   const Environment env_;
-  TaskQueueBase* const network_queue_;
+  TaskQueueBase* absl_nonnull const network_queue_;
 
   // Ownership of this object lies with VideoReceiveStreamInterface, which owns
   // `this`.
   const VideoReceiveStreamInterface::Config& config_;
-  PacketRouter* const packet_router_;
+  PacketRouter* absl_nullable const packet_router_;
 
   RemoteNtpTimeEstimator ntp_estimator_;
 
@@ -361,19 +363,20 @@ class RtpVideoStreamReceiver2 : public RecoveredPacketReceiver,
   // delay that is specified in the received packets.
   FieldTrialOptional<int> forced_playout_delay_max_ms_;
   FieldTrialOptional<int> forced_playout_delay_min_ms_;
-  ReceiveStatistics* const rtp_receive_statistics_;
+  ReceiveStatistics* absl_nonnull const rtp_receive_statistics_;
   std::unique_ptr<UlpfecReceiver> ulpfec_receiver_
       RTC_GUARDED_BY(network_queue_);
   int red_payload_type_ RTC_GUARDED_BY(network_queue_);
 
-  RtpPacketSinkInterface* packet_sink_ RTC_GUARDED_BY(network_queue_);
+  RtpPacketSinkInterface* absl_nullable packet_sink_
+      RTC_GUARDED_BY(network_queue_);
   bool receiving_ RTC_GUARDED_BY(network_queue_);
   int64_t last_packet_log_ms_ RTC_GUARDED_BY(network_queue_);
 
   const std::unique_ptr<ModuleRtpRtcpImpl2> rtp_rtcp_;
 
-  NackPeriodicProcessor* const nack_periodic_processor_;
-  OnCompleteFrameCallback* const complete_frame_callback_;
+  NackPeriodicProcessor* absl_nonnull const nack_periodic_processor_;
+  OnCompleteFrameCallback* absl_nonnull const complete_frame_callback_;
   const KeyFrameReqMethod keyframe_request_method_;
 
   RtcpFeedbackBuffer rtcp_feedback_buffer_;

@@ -78,7 +78,7 @@ class AudioReceiveStreamImpl final : public webrtc::AudioReceiveStreamInterface,
 
   // Binds the stream to the transport.
   void RegisterWithTransport(
-      RtpStreamReceiverControllerInterface* receiver_controller);
+      RtpStreamReceiverControllerInterface* absl_nonnull receiver_controller);
   // Unbinds the stream from the transport. Must be called prior to destruction
   // if RegisterWithTransport was called.
   void UnregisterFromTransport();
@@ -98,17 +98,18 @@ class AudioReceiveStreamImpl final : public webrtc::AudioReceiveStreamInterface,
       scoped_refptr<webrtc::FrameDecryptorInterface> frame_decryptor) override;
   webrtc::AudioReceiveStreamInterface::Stats GetStats(
       bool get_and_clear_legacy_stats) const override;
-  void SetSink(AudioSinkInterface* sink) override;
+  void SetSink(AudioSinkInterface* absl_nullable sink) override;
   void SetGain(float gain) override;
   void SetJitterBufferMaxPackets(size_t max_packets) override;
   void SetJitterBufferFastAccelerate(bool fast_accelerate) override;
   bool SetBaseMinimumPlayoutDelayMs(int delay_ms) override;
   int GetBaseMinimumPlayoutDelayMs() const override;
-  AudioMixer::Source* source() override { return this; }
+  AudioMixer::Source* absl_nonnull source() override { return this; }
 
   // AudioMixer::Source
-  AudioFrameInfo GetAudioFrameWithInfo(int sample_rate_hz,
-                                       AudioFrame* audio_frame) override;
+  AudioFrameInfo GetAudioFrameWithInfo(
+      int sample_rate_hz,
+      AudioFrame* absl_nonnull audio_frame) override;
   int Ssrc() const override;
   int PreferredSampleRate() const override;
 
@@ -133,7 +134,7 @@ class AudioReceiveStreamImpl final : public webrtc::AudioReceiveStreamInterface,
  private:
   void Initialize();
 
-  internal::AudioState* audio_state() const;
+  internal::AudioState* absl_nonnull audio_state() const;
 
   const Environment env_;
   RTC_NO_UNIQUE_ADDRESS SequenceChecker network_thread_checker_;

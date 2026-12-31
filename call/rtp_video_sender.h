@@ -89,11 +89,11 @@ class RtpVideoSender : public RtpVideoSenderInterface,
       const std::map<uint32_t, RtpPayloadState>& states,
       const RtpConfig& rtp_config,
       int rtcp_report_interval_ms,
-      Transport* send_transport,
+      Transport* absl_nullable send_transport,
       const RtpSenderObservers& observers,
-      RtpTransportControllerSendInterface* transport,
+      RtpTransportControllerSendInterface* absl_nonnull transport,
       std::unique_ptr<FecController> fec_controller,
-      FrameEncryptorInterface* frame_encryptor,
+      FrameEncryptorInterface* absl_nullable frame_encryptor,
       const CryptoOptions& crypto_options,  // move inside RtpTransport
       scoped_refptr<FrameTransformerInterface> frame_transformer);
   ~RtpVideoSender() override;
@@ -114,11 +114,11 @@ class RtpVideoSender : public RtpVideoSenderInterface,
   void DeliverRtcp(std::span<const uint8_t> packet)
       RTC_LOCKS_EXCLUDED(mutex_) override;
   // Implements webrtc::VCMProtectionCallback.
-  int ProtectionRequest(const FecProtectionParams* delta_params,
-                        const FecProtectionParams* key_params,
-                        uint32_t* sent_video_rate_bps,
-                        uint32_t* sent_nack_rate_bps,
-                        uint32_t* sent_fec_rate_bps)
+  int ProtectionRequest(const FecProtectionParams* absl_nonnull delta_params,
+                        const FecProtectionParams* absl_nonnull key_params,
+                        uint32_t* absl_nonnull sent_video_rate_bps,
+                        uint32_t* absl_nonnull sent_nack_rate_bps,
+                        uint32_t* absl_nonnull sent_fec_rate_bps)
       RTC_LOCKS_EXCLUDED(mutex_) override;
 
   // Implements FecControllerOverride.
@@ -128,7 +128,7 @@ class RtpVideoSender : public RtpVideoSenderInterface,
   // Returns 0 if the packet was routed / sent, -1 otherwise.
   EncodedImageCallback::Result OnEncodedImage(
       const EncodedImage& encoded_image,
-      const CodecSpecificInfo* codec_specific_info)
+      const CodecSpecificInfo* absl_nullable codec_specific_info)
       RTC_LOCKS_EXCLUDED(mutex_) override;
 
   void OnFrameDropped(uint32_t rtp_timestamp,
@@ -194,7 +194,7 @@ class RtpVideoSender : public RtpVideoSenderInterface,
   const std::vector<webrtc_internal_rtp_video_sender::RtpStreamSender>
       rtp_streams_;
   const RtpConfig rtp_config_;
-  RtpTransportControllerSendInterface* const transport_;
+  RtpTransportControllerSendInterface* absl_nonnull const transport_;
 
   // The list of CSRCs to be included when sending an encoded image.
   std::vector<uint32_t> csrcs_ RTC_GUARDED_BY(mutex_);
@@ -215,7 +215,7 @@ class RtpVideoSender : public RtpVideoSenderInterface,
   std::vector<bool> loss_mask_vector_ RTC_GUARDED_BY(transport_checker_);
 
   std::vector<FrameCounts> frame_counts_ RTC_GUARDED_BY(mutex_);
-  FrameCountObserver* const frame_count_observer_;
+  FrameCountObserver* absl_nullable const frame_count_observer_;
 
   // Map from SSRC to RtpRtcp, for all media SSRCs.
   const flat_map<uint32_t, RtpRtcpInterface*> ssrc_to_rtp_module_;

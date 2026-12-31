@@ -83,10 +83,10 @@ class AudioProcessingImpl : public AudioProcessing {
                               int64_t max_log_size_bytes,
                               TaskQueueBase* absl_nonnull
                                   worker_queue) override;
-  bool CreateAndAttachAecDump(FILE* handle,
-                              int64_t max_log_size_bytes,
-                              TaskQueueBase* absl_nonnull
-                                  worker_queue) override;
+  bool CreateAndAttachAecDump(
+      FILE* absl_nonnull handle,
+      int64_t max_log_size_bytes,
+      TaskQueueBase* absl_nonnull worker_queue) override;
   // TODO(webrtc:5298) Deprecated variant.
   void AttachAecDump(std::unique_ptr<AecDump> aec_dump) override;
   void DetachAecDump() override;
@@ -95,14 +95,14 @@ class AudioProcessingImpl : public AudioProcessing {
 
   // Capture-side exclusive methods possibly running APM in a
   // multi-threaded manner. Acquire the capture lock.
-  int ProcessStream(const int16_t* const src,
+  int ProcessStream(const int16_t* absl_nonnull const src,
                     const StreamConfig& input_config,
                     const StreamConfig& output_config,
-                    int16_t* const dest) override;
-  int ProcessStream(const float* const* src,
+                    int16_t* absl_nonnull const dest) override;
+  int ProcessStream(const float* absl_nonnull const* absl_nonnull src,
                     const StreamConfig& input_config,
                     const StreamConfig& output_config,
-                    float* const* dest) override;
+                    float* absl_nonnull const* absl_nonnull dest) override;
   bool GetLinearAecOutput(
       std::span<std::array<float, 160>> linear_output) const override;
   void set_output_will_be_muted(bool muted) override;
@@ -116,16 +116,17 @@ class AudioProcessingImpl : public AudioProcessing {
 
   // Render-side exclusive methods possibly running APM in a
   // multi-threaded manner. Acquire the render lock.
-  int ProcessReverseStream(const int16_t* const src,
+  int ProcessReverseStream(const int16_t* absl_nonnull const src,
                            const StreamConfig& input_config,
                            const StreamConfig& output_config,
-                           int16_t* const dest) override;
-  int AnalyzeReverseStream(const float* const* data,
+                           int16_t* absl_nonnull const dest) override;
+  int AnalyzeReverseStream(const float* absl_nonnull const* absl_nonnull data,
                            const StreamConfig& reverse_config) override;
-  int ProcessReverseStream(const float* const* src,
-                           const StreamConfig& input_config,
-                           const StreamConfig& output_config,
-                           float* const* dest) override;
+  int ProcessReverseStream(
+      const float* absl_nonnull const* absl_nonnull src,
+      const StreamConfig& input_config,
+      const StreamConfig& output_config,
+      float* absl_nonnull const* absl_nonnull dest) override;
 
   // Methods only accessed from APM submodules or
   // from AudioProcessing tests in a single-threaded manner.
@@ -174,7 +175,7 @@ class AudioProcessingImpl : public AudioProcessing {
   class RuntimeSettingEnqueuer {
    public:
     explicit RuntimeSettingEnqueuer(
-        SwapQueue<RuntimeSetting>* runtime_settings);
+        SwapQueue<RuntimeSetting>* absl_nonnull runtime_settings);
     ~RuntimeSettingEnqueuer();
 
     // Enqueue setting and return whether the setting was successfully enqueued.
@@ -295,9 +296,9 @@ class AudioProcessingImpl : public AudioProcessing {
       RTC_EXCLUSIVE_LOCKS_REQUIRED(mutex_capture_);
   void AllocateRenderQueue()
       RTC_EXCLUSIVE_LOCKS_REQUIRED(mutex_render_, mutex_capture_);
-  void QueueBandedRenderAudio(AudioBuffer* audio)
+  void QueueBandedRenderAudio(AudioBuffer* absl_nonnull audio)
       RTC_EXCLUSIVE_LOCKS_REQUIRED(mutex_render_);
-  void QueueNonbandedRenderAudio(AudioBuffer* audio)
+  void QueueNonbandedRenderAudio(AudioBuffer* absl_nonnull audio)
       RTC_EXCLUSIVE_LOCKS_REQUIRED(mutex_render_);
 
   // Capture-side exclusive methods possibly running APM in a multi-threaded
@@ -306,9 +307,10 @@ class AudioProcessingImpl : public AudioProcessing {
 
   // Render-side exclusive methods possibly running APM in a multi-threaded
   // manner that are called with the render lock already acquired.
-  int AnalyzeReverseStreamLocked(const float* const* src,
-                                 const StreamConfig& input_config,
-                                 const StreamConfig& output_config)
+  int AnalyzeReverseStreamLocked(
+      const float* absl_nonnull const* absl_nonnull src,
+      const StreamConfig& input_config,
+      const StreamConfig& output_config)
       RTC_EXCLUSIVE_LOCKS_REQUIRED(mutex_render_);
   int ProcessRenderStreamLocked() RTC_EXCLUSIVE_LOCKS_REQUIRED(mutex_render_);
 
@@ -321,10 +323,11 @@ class AudioProcessingImpl : public AudioProcessing {
       RTC_EXCLUSIVE_LOCKS_REQUIRED(mutex_capture_);
 
   // Notifies attached AecDump of current configuration and capture data.
-  void RecordUnprocessedCaptureStream(const float* const* capture_stream)
+  void RecordUnprocessedCaptureStream(
+      const float* absl_nonnull const* absl_nonnull capture_stream)
       RTC_EXCLUSIVE_LOCKS_REQUIRED(mutex_capture_);
 
-  void RecordUnprocessedCaptureStream(const int16_t* const data,
+  void RecordUnprocessedCaptureStream(const int16_t* absl_nonnull const data,
                                       const StreamConfig& config)
       RTC_EXCLUSIVE_LOCKS_REQUIRED(mutex_capture_);
 
@@ -332,10 +335,10 @@ class AudioProcessingImpl : public AudioProcessing {
   // processed capture data and issues a capture stream recording
   // request.
   void RecordProcessedCaptureStream(
-      const float* const* processed_capture_stream)
+      const float* absl_nonnull const* absl_nonnull processed_capture_stream)
       RTC_EXCLUSIVE_LOCKS_REQUIRED(mutex_capture_);
 
-  void RecordProcessedCaptureStream(const int16_t* const data,
+  void RecordProcessedCaptureStream(const int16_t* absl_nonnull const data,
                                     const StreamConfig& config)
       RTC_EXCLUSIVE_LOCKS_REQUIRED(mutex_capture_);
 

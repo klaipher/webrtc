@@ -81,7 +81,8 @@ class DefaultLocalAddressProvider {
   // The default local address is the local address used in multi-homed endpoint
   // when the any address (0.0.0.0 or ::) is used as the local address. It's
   // important to check the return value as a IP family may not be enabled.
-  virtual bool GetDefaultLocalAddress(int family, IPAddress* ipaddr) const = 0;
+  virtual bool GetDefaultLocalAddress(int family,
+                                      IPAddress* absl_nonnull ipaddr) const = 0;
 };
 
 class MdnsResponderProvider {
@@ -92,7 +93,7 @@ class MdnsResponderProvider {
   // addresses of ICE host candidates by mDNS hostnames.
   //
   // The provider MUST outlive the mDNS responder.
-  virtual MdnsResponderInterface* GetMdnsResponder() const = 0;
+  virtual MdnsResponderInterface* absl_nullable GetMdnsResponder() const = 0;
 };
 
 // Network/mask in CIDR representation.
@@ -129,7 +130,7 @@ class RTC_EXPORT NetworkManager : public DefaultLocalAddressProvider,
   NetworkManager() = default;
   // NetworksChangedCallback joins the removal tag and the callable.
   struct NetworksChangedCallback {
-    const void* removal_tag;
+    const void* absl_nonnull removal_tag;
     absl::AnyInvocable<void()> callback;
   };
 
@@ -177,10 +178,11 @@ class RTC_EXPORT NetworkManager : public DefaultLocalAddressProvider,
 
   // Dumps the current list of networks in the network manager.
   virtual void DumpNetworks() {}
-  bool GetDefaultLocalAddress(int family, IPAddress* ipaddr) const override;
+  bool GetDefaultLocalAddress(int family,
+                              IPAddress* absl_nonnull ipaddr) const override;
 
   // MdnsResponderProvider interface.
-  MdnsResponderInterface* GetMdnsResponder() const override;
+  MdnsResponderInterface* absl_nullable GetMdnsResponder() const override;
 
   virtual void set_vpn_list(const std::vector<NetworkMask>& /* vpn */) {}
 
@@ -189,12 +191,14 @@ class RTC_EXPORT NetworkManager : public DefaultLocalAddressProvider,
 
   [[deprecated]] void SubscribeNetworksChanged(
       absl::AnyInvocable<void()> callback);
-  void SubscribeNetworksChanged(void* tag, absl::AnyInvocable<void()> callback);
-  void UnsubscribeNetworksChanged(void* tag);
+  void SubscribeNetworksChanged(void* absl_nonnull tag,
+                                absl::AnyInvocable<void()> callback);
+  void UnsubscribeNetworksChanged(void* absl_nonnull tag);
   void NotifyNetworksChanged() { networks_changed_callbacks_.Send(); }
 
-  void SubscribeError(void* tag, absl::AnyInvocable<void()> callback);
-  void UnsubscribeError(void* tag);
+  void SubscribeError(void* absl_nonnull tag,
+                      absl::AnyInvocable<void()> callback);
+  void UnsubscribeError(void* absl_nonnull tag);
   void NotifyError() { error_callbacks_.Send(); }
 
  private:
@@ -233,53 +237,55 @@ class RTC_EXPORT Network {
 
   // This signal is fired whenever type() or underlying_type_for_vpn() changes.
 
-  void SubscribeTypeChanged(void* tag,
+  void SubscribeTypeChanged(void* absl_nonnull tag,
                             absl::AnyInvocable<void(const Network*)> callback) {
     type_changed_callbacks_.AddReceiver(tag, std::move(callback));
   }
-  void UnsubscribeTypeChanged(void* tag) {
+  void UnsubscribeTypeChanged(void* absl_nonnull tag) {
     type_changed_callbacks_.RemoveReceivers(tag);
   }
-  void NotifyTypeChanged(const Network* network) {
+  void NotifyTypeChanged(const Network* absl_nonnull network) {
     type_changed_callbacks_.Send(network);
   }
 
   // This signal is fired whenever network preference changes.
 
   void SubscribeNetworkPreferenceChanged(
-      void* tag,
+      void* absl_nonnull tag,
       absl::AnyInvocable<void(const Network*)> callback) {
     network_preference_changed_callbacks_.AddReceiver(tag, std::move(callback));
   }
-  void UnsubscribeNetworkPreferenceChanged(void* tag) {
+  void UnsubscribeNetworkPreferenceChanged(void* absl_nonnull tag) {
     network_preference_changed_callbacks_.RemoveReceivers(tag);
   }
-  void NotifyNetworkPreferenceChanged(Network* network) {
+  void NotifyNetworkPreferenceChanged(Network* absl_nonnull network) {
     network_preference_changed_callbacks_.Send(network);
   }
 
   // This signal is fired whenever network slice changes.
   void SubscribeNetworkSliceChanged(
-      void* tag,
+      void* absl_nonnull tag,
       absl::AnyInvocable<void(const Network*)> callback) {
     network_slice_changed_callbacks_.AddReceiver(tag, std::move(callback));
   }
-  void UnsubscribeNetworkSliceChanged(void* tag) {
+  void UnsubscribeNetworkSliceChanged(void* absl_nonnull tag) {
     network_slice_changed_callbacks_.RemoveReceivers(tag);
   }
-  void NotifyNetworkSliceChanged(const Network* network) {
+  void NotifyNetworkSliceChanged(const Network* absl_nonnull network) {
     network_slice_changed_callbacks_.Send(network);
   }
 
-  const DefaultLocalAddressProvider* default_local_address_provider() const {
+  const DefaultLocalAddressProvider* absl_nullable
+  default_local_address_provider() const {
     return default_local_address_provider_;
   }
   void set_default_local_address_provider(
-      const DefaultLocalAddressProvider* provider) {
+      const DefaultLocalAddressProvider* absl_nullable provider) {
     default_local_address_provider_ = provider;
   }
 
-  void set_mdns_responder_provider(const MdnsResponderProvider* provider) {
+  void set_mdns_responder_provider(
+      const MdnsResponderProvider* absl_nullable provider) {
     mdns_responder_provider_ = provider;
   }
 
@@ -338,7 +344,7 @@ class RTC_EXPORT Network {
   // addresses of host candidates by mDNS names in ICE gathering. After a
   // name-address mapping is created by the mDNS responder, queries for the
   // created name will be resolved by the responder.
-  MdnsResponderInterface* GetMdnsResponder() const;
+  MdnsResponderInterface* absl_nullable GetMdnsResponder() const;
 
   // Returns the scope-id of the network's address.
   // Should only be relevant for link-local IPv6 addresses.
@@ -469,8 +475,9 @@ class RTC_EXPORT Network {
   }
 
  private:
-  const DefaultLocalAddressProvider* default_local_address_provider_ = nullptr;
-  const MdnsResponderProvider* mdns_responder_provider_ = nullptr;
+  const DefaultLocalAddressProvider* absl_nullable
+      default_local_address_provider_ = nullptr;
+  const MdnsResponderProvider* absl_nullable mdns_responder_provider_ = nullptr;
   std::string name_;
   std::string description_;
   IPAddress prefix_;
@@ -503,7 +510,8 @@ class RTC_EXPORT NetworkManagerBase : public NetworkManager {
 
   EnumerationPermission enumeration_permission() const override;
 
-  bool GetDefaultLocalAddress(int family, IPAddress* ipaddr) const override;
+  bool GetDefaultLocalAddress(int family,
+                              IPAddress* absl_nonnull ipaddr) const override;
 
   // Check if MAC address in |bytes| is one of the pre-defined
   // MAC addresses for know VPNs.
@@ -516,7 +524,7 @@ class RTC_EXPORT NetworkManagerBase : public NetworkManager {
   // objects in the `list`. `changed` will be set to true if there is
   // any change in the network list.
   void MergeNetworkList(std::vector<std::unique_ptr<Network>> list,
-                        bool* changed);
+                        bool* absl_nonnull changed);
 
   void set_enumeration_permission(EnumerationPermission state) {
     enumeration_permission_ = state;
@@ -525,7 +533,7 @@ class RTC_EXPORT NetworkManagerBase : public NetworkManager {
   void set_default_local_addresses(const IPAddress& ipv4,
                                    const IPAddress& ipv6);
 
-  Network* GetNetworkFromAddress(const IPAddress& ip) const;
+  Network* absl_nullable GetNetworkFromAddress(const IPAddress& ip) const;
 
   // To enable subclasses to get the networks list, without interfering with
   // refactoring of the interface GetNetworks method.
@@ -608,18 +616,20 @@ class RTC_EXPORT BasicNetworkManager : public NetworkManagerBase,
  protected:
 #if defined(WEBRTC_POSIX)
   // Separated from CreateNetworks for tests.
-  void ConvertIfAddrs(ifaddrs* interfaces,
-                      IfAddrsConverter* converter,
-                      bool include_ignored,
-                      std::vector<std::unique_ptr<Network>>* networks) const
+  void ConvertIfAddrs(
+      ifaddrs* absl_nullable interfaces,
+      IfAddrsConverter* absl_nonnull converter,
+      bool include_ignored,
+      std::vector<std::unique_ptr<Network>>* absl_nonnull networks) const
       RTC_RUN_ON(thread_);
   NetworkMonitorInterface::InterfaceInfo GetInterfaceInfo(
-      struct ifaddrs* cursor) const RTC_RUN_ON(thread_);
+      struct ifaddrs* absl_nonnull cursor) const RTC_RUN_ON(thread_);
 #endif  // defined(WEBRTC_POSIX)
 
   // Creates a network object for each network available on the machine.
-  bool CreateNetworks(bool include_ignored,
-                      std::vector<std::unique_ptr<Network>>* networks) const
+  bool CreateNetworks(
+      bool include_ignored,
+      std::vector<std::unique_ptr<Network>>* absl_nonnull networks) const
       RTC_RUN_ON(thread_);
 
   // Determines if a network should be ignored. This should only be determined
@@ -647,7 +657,7 @@ class RTC_EXPORT BasicNetworkManager : public NetworkManagerBase,
   void UpdateNetworksOnce() RTC_RUN_ON(thread_);
 
   const Environment env_;
-  Thread* thread_ = nullptr;
+  Thread* absl_nullable thread_ = nullptr;
   bool sent_first_update_ = true;
   int start_count_ = 0;
   std::vector<std::string> network_ignore_list_;

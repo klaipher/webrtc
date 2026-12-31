@@ -89,7 +89,8 @@ class RemoteBitrateEstimatorAbsSendTime : public RemoteBitrateEstimator {
 
   std::list<Cluster> ComputeClusters() const;
 
-  const Cluster* FindBestProbe(const std::list<Cluster>& clusters) const;
+  const Cluster* absl_nullable FindBestProbe(
+      const std::list<Cluster>& clusters) const;
 
   // Returns true if a probe which changed the estimate was detected.
   ProbeResult ProcessClusters(Timestamp now);

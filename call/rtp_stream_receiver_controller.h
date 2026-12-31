@@ -38,9 +38,10 @@ class RtpStreamReceiverController : public RtpStreamReceiverControllerInterface,
   // Implements RtpStreamReceiverControllerInterface.
   std::unique_ptr<RtpStreamReceiverInterface> CreateReceiver(
       uint32_t ssrc,
-      RtpPacketSinkInterface* sink) override;
+      RtpPacketSinkInterface* absl_nonnull sink) override;
 
-  RtpPacketSinkInterface* ResolveSink(const RtpPacketReceived& packet);
+  RtpPacketSinkInterface* absl_nullable ResolveSink(
+      const RtpPacketReceived& packet);
 
   // TODO(bugs.webrtc.org/7135): Not yet responsible for parsing.
   bool OnRtpPacket(const RtpPacketReceived& packet);
@@ -58,21 +59,21 @@ class RtpStreamReceiverController : public RtpStreamReceiverControllerInterface,
  private:
   class Receiver : public RtpStreamReceiverInterface {
    public:
-    Receiver(RtpStreamReceiverController* controller,
+    Receiver(RtpStreamReceiverController* absl_nonnull controller,
              uint32_t ssrc,
-             RtpPacketSinkInterface* sink);
+             RtpPacketSinkInterface* absl_nonnull sink);
 
     ~Receiver() override;
 
    private:
-    RtpStreamReceiverController* const controller_;
-    RtpPacketSinkInterface* const sink_;
+    RtpStreamReceiverController* absl_nonnull const controller_;
+    RtpPacketSinkInterface* absl_nonnull const sink_;
   };
 
-  bool AddSink(uint32_t ssrc, RtpPacketSinkInterface* sink);
-  bool RemoveSink(const RtpPacketSinkInterface* sink);
+  bool AddSink(uint32_t ssrc, RtpPacketSinkInterface* absl_nonnull sink);
+  bool RemoveSink(const RtpPacketSinkInterface* absl_nonnull sink);
 
-  TaskQueueBase* const network_thread_;
+  TaskQueueBase* absl_nonnull const network_thread_;
   RtpDemuxer demuxer_ RTC_GUARDED_BY(network_thread_){false /*use_mid*/};
 };
 

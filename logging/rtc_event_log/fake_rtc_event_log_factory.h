@@ -29,10 +29,12 @@ class FakeRtcEventLogFactory : public RtcEventLogFactoryInterface {
   absl_nonnull std::unique_ptr<RtcEventLog> Create(
       const Environment& env) const override;
 
-  FakeRtcEventLog* last_log_created() { return last_log_created_; }
+  FakeRtcEventLog* absl_nullable last_log_created() {
+    return last_log_created_;
+  }
 
  private:
-  FakeRtcEventLog* last_log_created_ = nullptr;
+  FakeRtcEventLog* absl_nullable last_log_created_ = nullptr;
 };
 
 }  // namespace webrtc
