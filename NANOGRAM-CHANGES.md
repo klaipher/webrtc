@@ -9,6 +9,13 @@ differences below are ours. It is the one WebRTC source for Nanogram iOS, macOS 
 [CHANGELOG.md](CHANGELOG.md). Build files per platform: [nanogram/BUILD-FILES.md](nanogram/BUILD-FILES.md).
 Format: docs/fork-records.md in klaipher/nanogram.
 
+### On-demand iOS Metal drawing
+- What: The iOS Metal renderer coalesces frame notifications on the main queue and keeps the timed render loop paused.
+- Why: Avoid empty draws between video frames. A decoder thread can publish the latest frame without calling UIKit.
+- Where: `sdk/objc/components/renderer/metal/RTCMTLVideoView.m` (`8224d3b6d`).
+- Upstream: yes, the change is local to Apple platforms.
+- Sync: Run RTCMTLVideoView_xctest.m and check that enabling the view leaves the Metal timer paused, including after layout and window changes.
+
 ### Dependencies: pinned as submodules (abseil from klaipher/abseil-cpp, the rest official)
 - What: `.gitmodules` pins each library once (shallow): abseil-cpp from klaipher/abseil-cpp `nanogram` (d9b93ccc,
   2026-11-03, the revision Chromium vendors for WebRTC M159 and Telegram-iOS 13.5 ships, plus its `options.h`;
