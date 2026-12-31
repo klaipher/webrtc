@@ -76,12 +76,13 @@ class AudioDeviceModuleImpl : public AudioDeviceModuleForTest {
   // Device enumeration
   int16_t PlayoutDevices() override;
   int16_t RecordingDevices() override;
+  // A null name returns an error. The GUID output is optional.
   int32_t PlayoutDeviceName(uint16_t index,
-                            char name[kAdmMaxDeviceNameSize],
-                            char guid[kAdmMaxGuidSize]) override;
+                            char name[absl_nullable kAdmMaxDeviceNameSize],
+                            char guid[absl_nullable kAdmMaxGuidSize]) override;
   int32_t RecordingDeviceName(uint16_t index,
-                              char name[kAdmMaxDeviceNameSize],
-                              char guid[kAdmMaxGuidSize]) override;
+                              char name[absl_nullable kAdmMaxDeviceNameSize],
+                              char guid[absl_nullable kAdmMaxGuidSize]) override;
 
   // Device selection
   int32_t SetPlayoutDevice(uint16_t index) override;
