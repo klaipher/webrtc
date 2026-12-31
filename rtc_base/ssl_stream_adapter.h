@@ -70,8 +70,8 @@ std::string SrtpCryptoSuiteToName(int crypto_suite);
 // Get key length and salt length for given crypto suite. Returns true for
 // valid suites, otherwise false.
 bool GetSrtpKeyAndSaltLengths(int crypto_suite,
-                              int* key_length,
-                              int* salt_length);
+                              int* absl_nonnull key_length,
+                              int* absl_nonnull salt_length);
 
 // Returns true if the given crypto suite id uses a GCM cipher.
 bool IsGcmCryptoSuite(int crypto_suite);
@@ -149,7 +149,7 @@ class SSLStreamAdapter : public StreamInterface {
   // of the SSLIdentity object and will free it when appropriate. Should be
   // called no more than once on a given SSLStream instance.
   virtual void SetIdentity(std::unique_ptr<SSLIdentity> identity) = 0;
-  virtual SSLIdentity* GetIdentityForTesting() const = 0;
+  virtual SSLIdentity* absl_nullable GetIdentityForTesting() const = 0;
 
   // Call this to indicate that we are to play the server role (or client role,
   // if the default argument is replaced by SSL_CLIENT).
@@ -205,12 +205,14 @@ class SSLStreamAdapter : public StreamInterface {
   virtual SSLPeerCertificateDigestError SetPeerCertificateDigest(
       absl::string_view digest_alg,
       std::span<const uint8_t> digest_val) = 0;
+  // In the legacy overload, digest_val may be null only for zero length.
   [[deprecated(
       "Use SetPeerCertificateDigest with std::span instead")]] virtual bool
-  SetPeerCertificateDigest(absl::string_view digest_alg,
-                           const unsigned char* digest_val,
-                           size_t digest_len,
-                           SSLPeerCertificateDigestError* error = nullptr);
+  SetPeerCertificateDigest(
+      absl::string_view digest_alg,
+      const unsigned char* absl_nullable digest_val,
+      size_t digest_len,
+      SSLPeerCertificateDigestError* absl_nullable error = nullptr);
 
   // Retrieves the peer's certificate chain including leaf certificate, if a
   // connection has been established.
@@ -218,7 +220,7 @@ class SSLStreamAdapter : public StreamInterface {
 
   // Retrieves the IANA registration id of the cipher suite used for the
   // connection (e.g. 0x2F for "TLS_RSA_WITH_AES_128_CBC_SHA").
-  virtual bool GetSslCipherSuite(int* cipher_suite) const = 0;
+  virtual bool GetSslCipherSuite(int* absl_nonnull cipher_suite) const = 0;
   // Returns the name of the cipher suite used for the DTLS transport,
   // as defined in the "Description" column of the IANA cipher suite registry.
   virtual std::optional<absl::string_view> GetTlsCipherSuiteName() const = 0;
@@ -229,7 +231,7 @@ class SSLStreamAdapter : public StreamInterface {
   GetSslVersion() const = 0;
   // Retrieves the 2-byte version from the TLS protocol.
   // Will return false until the version has been negotiated.
-  virtual bool GetSslVersionBytes(int* version) const = 0;
+  virtual bool GetSslVersionBytes(int* absl_nonnull version) const = 0;
 
   // Key Exporter interface from RFC 5705
   // The buffer must be preinitialized with a `size()` that will fit exactly
@@ -252,7 +254,7 @@ class SSLStreamAdapter : public StreamInterface {
   // DTLS-SRTP interface
   virtual bool SetDtlsSrtpCryptoSuites(
       const std::vector<int>& crypto_suites) = 0;
-  virtual bool GetDtlsSrtpCryptoSuite(int* crypto_suite) const = 0;
+  virtual bool GetDtlsSrtpCryptoSuite(int* absl_nonnull crypto_suite) const = 0;
 
   // Returns true if a TLS connection has been established.
   // The only difference between this and "GetState() == SE_OPEN" is that if
@@ -274,7 +276,7 @@ class SSLStreamAdapter : public StreamInterface {
   static std::optional<std::string> GetEphemeralKeyExchangeCipherGroupName(
       uint16_t group_id);
   static std::vector<uint16_t> GetDefaultEphemeralKeyExchangeCipherGroups(
-      const FieldTrialsView* field_trials);
+      const FieldTrialsView* absl_nullable field_trials);
 
   ////////////////////////////////////////////////////////////////////////////
   // Testing only member functions
