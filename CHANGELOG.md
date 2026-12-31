@@ -7,6 +7,9 @@ moved under their date when the app repositories pin them.
 
 ## Unreleased
 
+- 2026-12-31 (`e3e561f`): Annotate the audio device name and GUID output arrays with their existing
+  null handling. Clang checks these parameters in both playback and recording enumeration.
+
 - 2026-12-31: Complete the pointer contracts checked by Apple Clang in WebRTC headers. Use the existing Abseil nullability annotations (`76f244d`, `a3c4c0b`, `e70985b`, `5758820`, `3acb9b9`, `c457a68`, `7396e9f`, `d6f2822`, `1ba1018`, `c3cefd3`).
 
 - 2026-12-31 (8224d3b6d) The iOS Metal renderer coalesces frame notifications on the main queue and keeps the timed render loop paused.
