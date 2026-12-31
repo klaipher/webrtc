@@ -93,7 +93,7 @@ class RTC_EXPORT IceCandidate final {
   std::string ToString() const;
 
   // TODO: webrtc:406795492 - Deprecate and remove this method.
-  bool ToString(std::string* out) const {
+  bool ToString(std::string* absl_nullable out) const {
     if (!out)
       return false;
     *out = ToString();
@@ -120,10 +120,11 @@ using IceCandidateInterface = IceCandidate;
 // Creates an IceCandidate based on SDP string.
 // Returns null if the sdp string can't be parsed.
 // `error` may be null.
-RTC_EXPORT IceCandidate* CreateIceCandidate(absl::string_view sdp_mid,
-                                            int sdp_mline_index,
-                                            const std::string& sdp,
-                                            SdpParseError* error);
+RTC_EXPORT IceCandidate* absl_nullable CreateIceCandidate(
+    absl::string_view sdp_mid,
+    int sdp_mline_index,
+    const std::string& sdp,
+    SdpParseError* absl_nullable error);
 
 // Creates an IceCandidate based on a parsed candidate structure.
 RTC_EXPORT std::unique_ptr<IceCandidate> CreateIceCandidate(
@@ -150,12 +151,12 @@ class IceCandidateCollection final {
 
   size_t count() const { return candidates_.size(); }
   bool empty() const { return candidates_.empty(); }
-  const IceCandidate* at(size_t index) const;
+  const IceCandidate* absl_nonnull at(size_t index) const;
 
   // Adds and takes ownership of the IceCandidate.
   void add(std::unique_ptr<IceCandidate> candidate);
   [[deprecated("Use unique_ptr version")]]
-  void add(IceCandidate* candidate);
+  void add(IceCandidate* absl_nonnull candidate);
 
   // Appends a collection of candidates.
   void Append(IceCandidateCollection collection);
@@ -163,14 +164,14 @@ class IceCandidateCollection final {
   // Removes the candidate that has a matching address and protocol.
   //
   // Returns the number of candidates that were removed.
-  size_t remove(const IceCandidate* candidate);
+  size_t remove(const IceCandidate* absl_nonnull candidate);
 
   const std::vector<std::unique_ptr<IceCandidate>>& candidates() const {
     return candidates_;
   }
 
   // Returns true if an equivalent `candidate` exist in the collection.
-  bool HasCandidate(const IceCandidate* candidate) const;
+  bool HasCandidate(const IceCandidate* absl_nonnull candidate) const;
 
   IceCandidateCollection Clone() const;
 
@@ -198,7 +199,7 @@ enum class SdpType {
 
 // Returns the string form of the given SDP type. String forms are defined in
 // SessionDescriptionInterface.
-RTC_EXPORT const char* SdpTypeToString(SdpType type);
+RTC_EXPORT const char* absl_nonnull SdpTypeToString(SdpType type);
 
 template <typename Sink>
 void AbslStringify(Sink& sink, SdpType sdp_type) {
@@ -255,8 +256,10 @@ class RTC_EXPORT SessionDescriptionInterface final {
   absl::string_view version() const { return version_; }
 
   // Only for use internally.
-  const SessionDescription* description() const { return description_.get(); }
-  SessionDescription* description() { return description_.get(); }
+  const SessionDescription* absl_nullable description() const {
+    return description_.get();
+  }
+  SessionDescription* absl_nullable description() { return description_.get(); }
 
   // Get the session id and session version, which are defined based on
   // RFC 4566 for the SDP o= line.
@@ -277,7 +280,7 @@ class RTC_EXPORT SessionDescriptionInterface final {
   // Returns false if the session description does not have a media section
   // that corresponds to `candidate.sdp_mid()` or
   // `candidate.sdp_mline_index()`.
-  bool AddCandidate(const IceCandidate* candidate);
+  bool AddCandidate(const IceCandidate* absl_nullable candidate);
 
   // Removes the first matching candidate (at most 1) from the description
   // that meets the `Candidate::MatchesForRemoval()` requirement and matches
@@ -285,14 +288,15 @@ class RTC_EXPORT SessionDescriptionInterface final {
   // `IceCandidate::sdp_mline_index()`.
   //
   // Returns false if no matching candidate was found (and removed).
-  bool RemoveCandidate(const IceCandidate* candidate);
+  bool RemoveCandidate(const IceCandidate* absl_nullable candidate);
 
   // Returns the number of m= sections in the session description.
   size_t number_of_mediasections() const;
 
   // Returns a collection of all candidates that belong to a certain m=
   // section.
-  const IceCandidateCollection* candidates(size_t mediasection_index) const;
+  const IceCandidateCollection* absl_nullable candidates(
+      size_t mediasection_index) const;
 
   EncodingOptions encoding_options() const {
     RTC_DCHECK_RUN_ON(&sequence_checker_);
@@ -300,7 +304,7 @@ class RTC_EXPORT SessionDescriptionInterface final {
   }
 
   // Serializes the description to SDP.
-  bool ToString(std::string* out) const {
+  bool ToString(std::string* absl_nullable out) const {
     if (!out)
       return false;
     *out = ToString();
@@ -341,7 +345,8 @@ class RTC_EXPORT SessionDescriptionInterface final {
 
  private:
   bool IsValidMLineIndex(int index) const;
-  bool GetMediasectionIndex(const IceCandidate* candidate, size_t* index) const;
+  bool GetMediasectionIndex(const IceCandidate* absl_nullable candidate,
+                           size_t* absl_nullable index) const;
   int GetMediasectionIndex(absl::string_view mid) const;
 
   const SdpType sdp_type_;
@@ -365,7 +370,7 @@ CreateSessionDescription(SdpType type, absl::string_view sdp);
 RTC_EXPORT std::unique_ptr<SessionDescriptionInterface>
 CreateSessionDescription(SdpType type,
                          absl::string_view sdp,
-                         SdpParseError* error_out);
+                         SdpParseError* absl_nullable error_out);
 
 // Creates a SessionDescriptionInterface based on a parsed SDP structure and the
 // given type, ID and version.
@@ -386,7 +391,7 @@ class RTC_EXPORT CreateSessionDescriptionObserver : public RefCountInterface {
   // This callback transfers the ownership of the `desc`.
   // TODO(deadbeef): Make this take an std::unique_ptr<> to avoid confusion
   // around ownership.
-  virtual void OnSuccess(SessionDescriptionInterface* desc) = 0;
+  virtual void OnSuccess(SessionDescriptionInterface* absl_nonnull desc) = 0;
   // The OnFailure callback takes an RTCError, which consists of an
   // error code and a string.
   // RTCError is non-copyable, so it must be passed using std::move.

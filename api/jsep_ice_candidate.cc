@@ -74,7 +74,7 @@ void IceCandidateCollection::add(std::unique_ptr<IceCandidate> candidate) {
   candidates_.push_back(std::move(candidate));
 }
 
-void IceCandidateCollection::add(IceCandidate* candidate) {
+void IceCandidateCollection::add(IceCandidate* absl_nonnull candidate) {
   candidates_.push_back(absl::WrapUnique(candidate));
 }
 
@@ -84,11 +84,13 @@ void IceCandidateCollection::Append(IceCandidateCollection collection) {
                      std::make_move_iterator(collection.candidates_.end()));
 }
 
-const IceCandidate* IceCandidateCollection::at(size_t index) const {
+const IceCandidate* absl_nonnull IceCandidateCollection::at(
+    size_t index) const {
   return candidates_[index].get();
 }
 
-bool IceCandidateCollection::HasCandidate(const IceCandidate* candidate) const {
+bool IceCandidateCollection::HasCandidate(
+    const IceCandidate* absl_nonnull candidate) const {
   const auto sdp_mid = candidate->sdp_mid();  // avoid string copy per entry.
   return absl::c_any_of(
       candidates_, [&](const std::unique_ptr<IceCandidate>& entry) {
@@ -115,7 +117,8 @@ IceCandidateCollection IceCandidateCollection::Clone() const {
   return new_collection;
 }
 
-size_t IceCandidateCollection::remove(const IceCandidate* candidate) {
+size_t IceCandidateCollection::remove(
+    const IceCandidate* absl_nonnull candidate) {
   RTC_DCHECK(candidate);
   auto iter =
       absl::c_find_if(candidates_, [&](const std::unique_ptr<IceCandidate>& c) {
