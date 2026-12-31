@@ -237,8 +237,9 @@ class RTC_EXPORT Network {
 
   // This signal is fired whenever type() or underlying_type_for_vpn() changes.
 
-  void SubscribeTypeChanged(void* absl_nonnull tag,
-                            absl::AnyInvocable<void(const Network*)> callback) {
+  void SubscribeTypeChanged(
+      void* absl_nonnull tag,
+      absl::AnyInvocable<void(const Network* absl_nonnull)> callback) {
     type_changed_callbacks_.AddReceiver(tag, std::move(callback));
   }
   void UnsubscribeTypeChanged(void* absl_nonnull tag) {
@@ -252,7 +253,7 @@ class RTC_EXPORT Network {
 
   void SubscribeNetworkPreferenceChanged(
       void* absl_nonnull tag,
-      absl::AnyInvocable<void(const Network*)> callback) {
+      absl::AnyInvocable<void(const Network* absl_nonnull)> callback) {
     network_preference_changed_callbacks_.AddReceiver(tag, std::move(callback));
   }
   void UnsubscribeNetworkPreferenceChanged(void* absl_nonnull tag) {
@@ -265,7 +266,7 @@ class RTC_EXPORT Network {
   // This signal is fired whenever network slice changes.
   void SubscribeNetworkSliceChanged(
       void* absl_nonnull tag,
-      absl::AnyInvocable<void(const Network*)> callback) {
+      absl::AnyInvocable<void(const Network* absl_nonnull)> callback) {
     network_slice_changed_callbacks_.AddReceiver(tag, std::move(callback));
   }
   void UnsubscribeNetworkSliceChanged(void* absl_nonnull tag) {
