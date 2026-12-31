@@ -83,7 +83,8 @@ class VoiceMediaReceiveChannelInterface;
 const int kScreencastDefaultFps = 5;
 
 template <class T>
-static std::string ToStringIfSet(const char* key, const std::optional<T>& val) {
+static std::string ToStringIfSet(const char* absl_nonnull key,
+                                 const std::optional<T>& val) {
   std::string str;
   if (val) {
     str = key;
@@ -165,7 +166,8 @@ struct VideoOptions {
 
  private:
   template <typename T>
-  static void SetFrom(std::optional<T>* s, const std::optional<T>& o) {
+  static void SetFrom(std::optional<T>* absl_nonnull s,
+                      const std::optional<T>& o) {
     if (o) {
       *s = o;
     }
@@ -175,9 +177,9 @@ struct VideoOptions {
 class MediaChannelNetworkInterface {
  public:
   enum SocketType { ST_RTP, ST_RTCP };
-  virtual bool SendPacket(CopyOnWriteBuffer* packet,
+  virtual bool SendPacket(CopyOnWriteBuffer* absl_nonnull packet,
                           const AsyncSocketPacketOptions& options) = 0;
-  virtual bool SendRtcp(CopyOnWriteBuffer* packet,
+  virtual bool SendRtcp(CopyOnWriteBuffer* absl_nonnull packet,
                         const AsyncSocketPacketOptions& options) = 0;
   virtual int SetOption(SocketType type, Socket::Option opt, int option) = 0;
   virtual ~MediaChannelNetworkInterface() {}
@@ -187,9 +189,11 @@ class MediaSendChannelInterface {
  public:
   virtual ~MediaSendChannelInterface() = default;
 
-  virtual VideoMediaSendChannelInterface* AsVideoSendChannel() = 0;
+  virtual VideoMediaSendChannelInterface* absl_nullable
+  AsVideoSendChannel() = 0;
 
-  virtual VoiceMediaSendChannelInterface* AsVoiceSendChannel() = 0;
+  virtual VoiceMediaSendChannelInterface* absl_nullable
+  AsVoiceSendChannel() = 0;
   virtual MediaType media_type() const = 0;
 
   // Gets the currently set codecs/payload types to be used for outgoing media.
@@ -212,7 +216,8 @@ class MediaSendChannelInterface {
   virtual void OnNetworkRouteChanged(absl::string_view transport_name,
                                      const NetworkRoute& network_route) = 0;
   // Sets the abstract interface class for sending RTP/RTCP data.
-  virtual void SetInterface(MediaChannelNetworkInterface* iface) = 0;
+  virtual void SetInterface(
+      MediaChannelNetworkInterface* absl_nullable iface) = 0;
 
   // Returns `true` if a non-null MediaChannelNetworkInterface pointer is held.
   // Must be called on the network thread.
@@ -281,8 +286,10 @@ class MediaReceiveChannelInterface {
  public:
   virtual ~MediaReceiveChannelInterface() = default;
 
-  virtual VideoMediaReceiveChannelInterface* AsVideoReceiveChannel() = 0;
-  virtual VoiceMediaReceiveChannelInterface* AsVoiceReceiveChannel() = 0;
+  virtual VideoMediaReceiveChannelInterface* absl_nullable
+  AsVideoReceiveChannel() = 0;
+  virtual VoiceMediaReceiveChannelInterface* absl_nullable
+  AsVoiceReceiveChannel() = 0;
 
   virtual MediaType media_type() const = 0;
   // Creates a new incoming media stream with SSRCs, CNAME as described
@@ -303,7 +310,8 @@ class MediaReceiveChannelInterface {
   // that is run on the worker thread, ensuring the channel is alive.
   virtual absl::AnyInvocable<void() &&> GetResetUnsignaledRecvStreamTask() = 0;
   // Sets the abstract interface class for sending RTP/RTCP data.
-  virtual void SetInterface(MediaChannelNetworkInterface* iface) = 0;
+  virtual void SetInterface(
+      MediaChannelNetworkInterface* absl_nullable iface) = 0;
   virtual void SetReceiveSsrcs_n(const flat_set<uint32_t>& ssrcs) {}
   // Clears receive sinks on the network thread.
   // If `ssrcs` is std::nullopt, all receive sinks are cleared (permanent
@@ -948,8 +956,8 @@ class VoiceMediaSendChannelInterface : public MediaSendChannelInterface {
   // Configure stream for sending.
   virtual bool SetAudioSend(uint32_t ssrc,
                             bool enable,
-                            const AudioOptions* options,
-                            AudioSource* source) = 0;
+                            const AudioOptions* absl_nullable options,
+                            AudioSource* absl_nullable source) = 0;
   // Returns if the telephone-event has been negotiated.
   virtual bool CanInsertDtmf() = 0;
   // Send a DTMF `event`. The DTMF out-of-band signal will be used.
@@ -957,7 +965,7 @@ class VoiceMediaSendChannelInterface : public MediaSendChannelInterface {
   // The valid value for the `event` are 0 to 15 which corresponding to
   // DTMF event 0-9, *, #, A-D.
   virtual bool InsertDtmf(uint32_t ssrc, int event, int duration) = 0;
-  virtual bool GetStats(VoiceMediaSendInfo* stats) = 0;
+  virtual bool GetStats(VoiceMediaSendInfo* absl_nonnull stats) = 0;
   // Returns a callback that can be used to retrieve stats.
   // The purpose is to allow binding state as it exists on the signaling thread
   // to a callback that is run on the worker thread. This avoids race conditions
@@ -995,7 +1003,8 @@ class VoiceMediaReceiveChannelInterface : public MediaReceiveChannelInterface {
                                std::unique_ptr<AudioSinkInterface> sink) = 0;
   virtual void SetDefaultRawAudioSink(
       std::unique_ptr<AudioSinkInterface> sink) = 0;
-  virtual bool GetStats(VoiceMediaReceiveInfo* stats, bool reset_legacy) = 0;
+  virtual bool GetStats(VoiceMediaReceiveInfo* absl_nonnull stats,
+                        bool reset_legacy) = 0;
   // Returns a callback that can be used to retrieve stats.
   // The purpose is to allow binding state as it exists on the signaling thread
   // to a callback that is run on the worker thread. This avoids race conditions
@@ -1035,13 +1044,14 @@ class VideoMediaSendChannelInterface : public MediaSendChannelInterface {
 
   // Configure stream for sending and register a source.
   // The `ssrc` must correspond to a registered send stream.
-  virtual bool SetVideoSend(uint32_t ssrc,
-                            const VideoOptions* options,
-                            VideoSourceInterface<VideoFrame>* source) = 0;
+  virtual bool SetVideoSend(
+      uint32_t ssrc,
+      const VideoOptions* absl_nullable options,
+      VideoSourceInterface<VideoFrame>* absl_nullable source) = 0;
   // Cause generation of a keyframe for `ssrc` on a sending channel.
   virtual void GenerateSendKeyFrame(uint32_t ssrc,
                                     const std::vector<std::string>& rids) = 0;
-  virtual bool GetStats(VideoMediaSendInfo* stats) = 0;
+  virtual bool GetStats(VideoMediaSendInfo* absl_nonnull stats) = 0;
   // Returns a callback that can be used to retrieve stats.
   // The purpose is to allow binding state as it exists on the signaling thread
   // to a callback that is run on the worker thread. This avoids race conditions
@@ -1057,7 +1067,8 @@ class VideoMediaSendChannelInterface : public MediaSendChannelInterface {
   // need access to bitrates of the streams, or change the (RTC)StatsCollector
   // so that it's getting the send stream stats separately by calling
   // GetStats(), and merges with BandwidthEstimationInfo by itself.
-  virtual void FillBitrateInfo(BandwidthEstimationInfo* bwe_info) = 0;
+  virtual void FillBitrateInfo(
+      BandwidthEstimationInfo* absl_nonnull bwe_info) = 0;
   // Override encoder factory for a specific ssrc.
   // Replaces the default encoder_factory in VideoSendStream::Config and
   // forces reallocation of the underlying VideoSendStream
@@ -1079,9 +1090,11 @@ class VideoMediaReceiveChannelInterface : public MediaReceiveChannelInterface {
   // stream, which is used when SSRCs are not signaled.
   virtual RtpParameters GetDefaultRtpReceiveParameters() const = 0;
   // Sets the sink object to be used for the specified stream.
-  virtual bool SetSink(uint32_t ssrc, VideoSinkInterface<VideoFrame>* sink) = 0;
+  virtual bool SetSink(uint32_t ssrc,
+                       VideoSinkInterface<VideoFrame>* absl_nullable sink) = 0;
   // The sink is used for the 'default' stream.
-  virtual void SetDefaultSink(VideoSinkInterface<VideoFrame>* sink) = 0;
+  virtual void SetDefaultSink(
+      VideoSinkInterface<VideoFrame>* absl_nullable sink) = 0;
   // Request generation of a keyframe for `ssrc` on a receiving channel via
   // RTCP feedback.
   virtual void RequestRecvKeyFrame(uint32_t ssrc) = 0;
@@ -1092,7 +1105,7 @@ class VideoMediaReceiveChannelInterface : public MediaReceiveChannelInterface {
       std::function<void(const RecordableEncodedFrame&)> callback) = 0;
   // Clear recordable encoded frame callback for `ssrc`
   virtual void ClearRecordableEncodedFrameCallback(uint32_t ssrc) = 0;
-  virtual bool GetStats(VideoMediaReceiveInfo* stats) = 0;
+  virtual bool GetStats(VideoMediaReceiveInfo* absl_nonnull stats) = 0;
   // Returns a callback that can be used to retrieve stats.
   // The purpose is to allow binding state as it exists on the signaling thread
   // to a callback that is run on the worker thread. This avoids race conditions

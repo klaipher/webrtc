@@ -64,13 +64,15 @@ class RTC_EXPORT SimulcastEncoderAdapter : public VideoEncoder {
 
   // Implements VideoEncoder.
   void SetFecControllerOverride(
-      FecControllerOverride* fec_controller_override) override;
+      FecControllerOverride* absl_nullable fec_controller_override) override;
   int Release() override;
-  int InitEncode(const VideoCodec* codec_settings,
+  int InitEncode(const VideoCodec* absl_nullable codec_settings,
                  const VideoEncoder::Settings& settings) override;
-  int Encode(const VideoFrame& input_image,
-             const std::vector<VideoFrameType>* frame_types) override;
-  int RegisterEncodeCompleteCallback(EncodedImageCallback* callback) override;
+  int Encode(
+      const VideoFrame& input_image,
+      const std::vector<VideoFrameType>* absl_nullable frame_types) override;
+  int RegisterEncodeCompleteCallback(
+      EncodedImageCallback* absl_nullable callback) override;
   void SetRates(const RateControlParameters& parameters) override;
   void SetComplexity(
       std::span<const VideoCodecComplexity> complexity_by_spatial_layer,
@@ -113,7 +115,7 @@ class RTC_EXPORT SimulcastEncoderAdapter : public VideoEncoder {
 
   class StreamContext : public EncodedImageCallback {
    public:
-    StreamContext(SimulcastEncoderAdapter* parent,
+    StreamContext(SimulcastEncoderAdapter* absl_nullable parent,
                   std::unique_ptr<EncoderContext> encoder_context,
                   std::unique_ptr<FramerateController> framerate_controller,
                   int stream_idx,
@@ -126,13 +128,13 @@ class RTC_EXPORT SimulcastEncoderAdapter : public VideoEncoder {
 
     Result OnEncodedImage(
         const EncodedImage& encoded_image,
-        const CodecSpecificInfo* codec_specific_info) override;
+        const CodecSpecificInfo* absl_nullable codec_specific_info) override;
     void OnFrameDropped(uint32_t rtp_timestamp,
                         int spatial_id,
                         bool is_end_of_temporal_unit) override;
 
     int Encode(const VideoFrame& frame,
-               const std::vector<VideoFrameType>* frame_types);
+               const std::vector<VideoFrameType>* absl_nonnull frame_types);
     VideoEncoder& encoder() { return encoder_context_->encoder(); }
     const VideoEncoder& encoder() const { return encoder_context_->encoder(); }
 
@@ -159,7 +161,7 @@ class RTC_EXPORT SimulcastEncoderAdapter : public VideoEncoder {
    private:
     void MaybeCullOldTimestamps(uint32_t new_rtp_timestamp);
 
-    SimulcastEncoderAdapter* const parent_;
+    SimulcastEncoderAdapter* absl_nonnull const parent_;
     std::unique_ptr<EncoderContext> encoder_context_;
     std::unique_ptr<FramerateController> framerate_controller_;
     mutable Mutex queue_mutex_;
@@ -195,22 +197,23 @@ class RTC_EXPORT SimulcastEncoderAdapter : public VideoEncoder {
   EncodedImageCallback::Result OnEncodedImage(
       size_t stream_idx,
       const EncodedImage& encoded_image,
-      const CodecSpecificInfo* codec_specific_info);
+      const CodecSpecificInfo* absl_nullable codec_specific_info);
 
   void OnFrameDropped(uint32_t rtp_timestamp, int spatial_id);
 
-  void OverrideFromFieldTrial(VideoEncoder::EncoderInfo* info) const;
+  void OverrideFromFieldTrial(
+      VideoEncoder::EncoderInfo* absl_nonnull info) const;
 
   const Environment env_;
   std::atomic<int> inited_;
-  VideoEncoderFactory* const primary_encoder_factory_;
-  VideoEncoderFactory* const fallback_encoder_factory_;
+  VideoEncoderFactory* absl_nonnull const primary_encoder_factory_;
+  VideoEncoderFactory* absl_nullable const fallback_encoder_factory_;
   const SdpVideoFormat video_format_;
   VideoCodec codec_;
   int total_streams_count_;
   bool bypass_mode_;
   std::vector<StreamContext> stream_contexts_;
-  EncodedImageCallback* encoded_complete_callback_;
+  EncodedImageCallback* absl_nullable encoded_complete_callback_;
 
   // TODO: webrtc:467444018 - Remove this mutex and post any callback to
   // OnEncodedImage/OnFrameDropped to the encoder queue instead if not already

@@ -101,7 +101,7 @@ class WebRtcVoiceEngine final : public VoiceEngineInterface {
 
   std::unique_ptr<VoiceMediaSendChannelInterface> CreateSendChannel(
       const Environment& env,
-      Call* call,
+      Call* absl_nonnull call,
       const MediaConfig& config,
       const AudioOptions& options,
       const CryptoOptions& crypto_options,
@@ -110,7 +110,7 @@ class WebRtcVoiceEngine final : public VoiceEngineInterface {
 
   std::unique_ptr<VoiceMediaReceiveChannelInterface> CreateReceiveChannel(
       const Environment& env,
-      Call* call,
+      Call* absl_nonnull call,
       const MediaConfig& config,
       const AudioOptions& options,
       const CryptoOptions& crypto_options,
@@ -137,15 +137,15 @@ class WebRtcVoiceEngine final : public VoiceEngineInterface {
   // configuration.
   void ApplyGlobalOptions(const AudioOptions& options) override;
 
-  AudioDeviceModule* adm();
+  AudioDeviceModule* absl_nonnull adm();
 
   // Registers `channel` when its first send stream is added on the network
   // thread, and unregisters it when `channel` is destroyed. Registration
   // happens on stream addition rather than CreateSendChannel() because
   // CreateSendChannel() runs on the signaling thread without blocking access to
   // `network_thread_`.
-  void RegisterSendChannel(WebRtcVoiceSendChannel* channel);
-  void UnregisterSendChannel(WebRtcVoiceSendChannel* channel);
+  void RegisterSendChannel(WebRtcVoiceSendChannel* absl_nonnull channel);
+  void UnregisterSendChannel(WebRtcVoiceSendChannel* absl_nonnull channel);
 
   // Recomputes aggregate mute state across `send_channels_` and updates
   // AudioProcessing::set_output_will_be_muted() if the effective boolean mute
@@ -153,7 +153,7 @@ class WebRtcVoiceEngine final : public VoiceEngineInterface {
   void OnChannelMuteStateChange();
 
   std::vector<RtpHeaderExtensionCapability> GetRtpHeaderExtensions(
-      const FieldTrialsView* field_trials) const override;
+      const FieldTrialsView* absl_nullable field_trials) const override;
 
   // Starts AEC dump using an existing file. A maximum file size in bytes can be
   // specified. When the maximum file size is reached, logging is stopped and
@@ -172,7 +172,7 @@ class WebRtcVoiceEngine final : public VoiceEngineInterface {
   const Environment env_;
   std::unique_ptr<TaskQueueBase, TaskQueueDeleter> low_priority_worker_queue_;
 
-  AudioState* audio_state();
+  AudioState* absl_nonnull audio_state();
 
   SequenceChecker signal_thread_checker_{SequenceChecker::kDetached};
   SequenceChecker network_thread_checker_{SequenceChecker::kDetached};
@@ -208,11 +208,11 @@ class WebRtcVoiceSendChannel final : public MediaChannelUtil,
  public:
   WebRtcVoiceSendChannel(
       const Environment& env,
-      WebRtcVoiceEngine* engine,
+      WebRtcVoiceEngine* absl_nonnull engine,
       const MediaConfig& config,
       const AudioOptions& options,
       const CryptoOptions& crypto_options,
-      Call* call,
+      Call* absl_nonnull call,
       absl::AnyInvocable<void()> parameters_changed_callback = nullptr);
 
   WebRtcVoiceSendChannel() = delete;
@@ -222,16 +222,19 @@ class WebRtcVoiceSendChannel final : public MediaChannelUtil,
   ~WebRtcVoiceSendChannel() override;
 
   MediaType media_type() const override { return MediaType::AUDIO; }
-  VideoMediaSendChannelInterface* AsVideoSendChannel() override {
+  VideoMediaSendChannelInterface* absl_nullable AsVideoSendChannel() override {
     RTC_CHECK_NOTREACHED();
     return nullptr;
   }
-  VoiceMediaSendChannelInterface* AsVoiceSendChannel() override { return this; }
+  VoiceMediaSendChannelInterface* absl_nonnull AsVoiceSendChannel() override {
+    return this;
+  }
 
   std::optional<Codec> GetSendCodec() const override;
 
   // Functions imported from MediaChannelUtil
-  void SetInterface(MediaChannelNetworkInterface* iface) override {
+  void SetInterface(
+      MediaChannelNetworkInterface* absl_nullable iface) override {
     MediaChannelUtil::SetInterface(iface);
   }
 
@@ -255,8 +258,8 @@ class WebRtcVoiceSendChannel final : public MediaChannelUtil,
   bool SetSend(bool send) override;
   bool SetAudioSend(uint32_t ssrc,
                     bool enable,
-                    const AudioOptions* options,
-                    AudioSource* source) override;
+                    const AudioOptions* absl_nullable options,
+                    AudioSource* absl_nullable source) override;
   bool AddSendStream(const StreamParams& sp) override;
   bool RemoveSendStream(uint32_t ssrc) override;
 
@@ -283,7 +286,7 @@ class WebRtcVoiceSendChannel final : public MediaChannelUtil,
   void OnNetworkRouteChanged(absl::string_view transport_name,
                              const NetworkRoute& network_route) override;
   void OnReadyToSend(bool ready) override;
-  bool GetStats(VoiceMediaSendInfo* info) override;
+  bool GetStats(VoiceMediaSendInfo* absl_nonnull info) override;
   absl::AnyInvocable<std::optional<VoiceMediaSendInfo>()> GetStatsTask()
       override;
 
@@ -308,19 +311,19 @@ class WebRtcVoiceSendChannel final : public MediaChannelUtil,
   bool SetOptions(const AudioOptions& options);
   bool SetSendCodecs(const std::vector<Codec>& codecs,
                      std::optional<Codec> preferred_codec);
-  bool SetLocalSource(uint32_t ssrc, AudioSource* source);
+  bool SetLocalSource(uint32_t ssrc, AudioSource* absl_nullable source);
   bool MuteStream(uint32_t ssrc, bool mute);
 
   bool SetMaxSendBitrate(int bps);
   void SetupRecording();
-  void FillSendCodecStats(VoiceMediaSendInfo* voice_media_info);
+  void FillSendCodecStats(VoiceMediaSendInfo* absl_nonnull voice_media_info);
 
   const Environment env_;
-  TaskQueueBase* const network_thread_;
+  TaskQueueBase* absl_nonnull const network_thread_;
   ScopedTaskSafety task_safety_;
   SequenceChecker network_thread_checker_{SequenceChecker::kDetached};
 
-  WebRtcVoiceEngine* const engine_ = nullptr;
+  WebRtcVoiceEngine* absl_nonnull const engine_;
   std::vector<Codec> send_codecs_ RTC_GUARDED_BY(network_thread_);
 
   int max_send_bitrate_bps_ RTC_GUARDED_BY(network_thread_) = 0;
@@ -328,7 +331,7 @@ class WebRtcVoiceSendChannel final : public MediaChannelUtil,
   PayloadType dtmf_payload_type_ RTC_GUARDED_BY(network_thread_);
   int dtmf_payload_freq_ RTC_GUARDED_BY(network_thread_) = -1;
   bool send_ RTC_GUARDED_BY(network_thread_) = false;
-  Call* const call_ = nullptr;
+  Call* absl_nonnull const call_;
 
   const MediaConfig::Audio audio_config_;
 
@@ -382,17 +385,20 @@ class WebRtcVoiceReceiveChannel final
 
   MediaType media_type() const override { return MediaType::AUDIO; }
 
-  VideoMediaReceiveChannelInterface* AsVideoReceiveChannel() override {
+  VideoMediaReceiveChannelInterface* absl_nullable AsVideoReceiveChannel()
+      override {
     RTC_CHECK_NOTREACHED();
     return nullptr;
   }
-  VoiceMediaReceiveChannelInterface* AsVoiceReceiveChannel() override {
+  VoiceMediaReceiveChannelInterface* absl_nonnull AsVoiceReceiveChannel()
+      override {
     return this;
   }
 
   const AudioOptions& options() const { return options_; }
 
-  void SetInterface(MediaChannelNetworkInterface* iface) override {
+  void SetInterface(
+      MediaChannelNetworkInterface* absl_nullable iface) override {
     RTC_DCHECK_RUN_ON(&network_thread_checker_);
     iface ? network_thread_safety_->SetAlive()
           : network_thread_safety_->SetNotAlive();
@@ -431,7 +437,7 @@ class WebRtcVoiceReceiveChannel final
   std::optional<int> GetBaseMinimumPlayoutDelayMs(uint32_t ssrc) const override;
 
   void OnPacketReceived(RtpPacketReceived packet) override;
-  bool GetStats(VoiceMediaReceiveInfo* info,
+  bool GetStats(VoiceMediaReceiveInfo* absl_nonnull info,
                 bool get_and_clear_legacy_stats) override;
   absl::AnyInvocable<std::optional<VoiceMediaReceiveInfo>()> GetStatsTask(
       bool reset_legacy) override;
@@ -454,7 +460,7 @@ class WebRtcVoiceReceiveChannel final
 
  private:
   bool SetRecvCodecs(const std::vector<Codec>& codecs);
-  bool SetLocalSource(uint32_t ssrc, AudioSource* source);
+  bool SetLocalSource(uint32_t ssrc, AudioSource* absl_nullable source);
   bool MuteStream(uint32_t ssrc, bool mute);
 
   void SetupRecording();
@@ -466,15 +472,16 @@ class WebRtcVoiceReceiveChannel final
   // Check if 'ssrc' is an unsignaled stream, and if so mark it as not being
   // unsignaled anymore (i.e. it is now removed, or signaled), and return true.
   bool MaybeDeregisterUnsignaledRecvStream(uint32_t ssrc);
-  void FillReceiveCodecStats(VoiceMediaReceiveInfo* voice_media_info);
+  void FillReceiveCodecStats(
+      VoiceMediaReceiveInfo* absl_nonnull voice_media_info);
 
   const Environment env_;
-  TaskQueueBase* const network_thread_;
+  TaskQueueBase* absl_nonnull const network_thread_;
   ScopedTaskSafety task_safety_;
   scoped_refptr<PendingTaskSafetyFlag> network_thread_safety_;
   SequenceChecker network_thread_checker_{SequenceChecker::kDetached};
 
-  WebRtcVoiceEngine* const engine_ = nullptr;
+  WebRtcVoiceEngine* absl_nonnull const engine_;
 
   std::map<int, SdpAudioFormat> decoder_map_ RTC_GUARDED_BY(network_thread_);
 
@@ -484,7 +491,7 @@ class WebRtcVoiceReceiveChannel final
       RtcpMode::kCompound;
   bool enable_non_sender_rtt_ RTC_GUARDED_BY(network_thread_) = false;
   bool playout_ RTC_GUARDED_BY(network_thread_) = false;
-  Call* const call_ = nullptr;
+  Call* absl_nonnull const call_;
 
   MediaConfig::Audio audio_config_;
 
