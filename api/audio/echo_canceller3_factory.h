@@ -53,7 +53,8 @@ class RTC_EXPORT EchoCanceller3Factory : public EchoControlFactory {
       int sample_rate_hz,
       int num_render_channels,
       int num_capture_channels,
-      NeuralResidualEchoEstimator* neural_residual_echo_estimator) override;
+      NeuralResidualEchoEstimator* absl_nullable
+          neural_residual_echo_estimator) override;
 
  private:
   const EchoCanceller3Config config_;

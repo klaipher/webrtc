@@ -442,7 +442,7 @@ RTCErrorOr<RtpHeaderExtensionId> RtpHeaderExtensionPicker::SuggestMapping(
     bool encrypt,
     RtpHeaderExtensionId preferred_id,
     RtpTransceiverIdDomain id_domain,
-    const RtpHeaderExtensionRecorder* excluder) {
+    const RtpHeaderExtensionRecorder* absl_nullable excluder) {
   // If we already have a mapping for this (uri, encrypt), use it.
   for (const auto& entry : entries_) {
     if (entry.uri == uri && entry.encrypt == encrypt) {

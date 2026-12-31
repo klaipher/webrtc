@@ -260,7 +260,7 @@ ChannelReceiveFrameTransformerDelegate::FrameTransformer() {
 }
 
 std::unique_ptr<TransformableAudioFrameInterface> CloneReceiverAudioFrame(
-    TransformableAudioFrameInterface* original) {
+    TransformableAudioFrameInterface* absl_nonnull original) {
   RTC_CHECK(original->GetDirection() ==
             TransformableFrameInterface::Direction::kReceiver);
 

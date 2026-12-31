@@ -166,7 +166,7 @@ class RtpHeaderExtensionPicker final {
       bool encrypt,
       RtpHeaderExtensionId preferred_id,
       RtpTransceiverIdDomain id_domain,
-      const RtpHeaderExtensionRecorder* excluder);
+      const RtpHeaderExtensionRecorder* absl_nullable excluder);
   RTCError AddMapping(RtpHeaderExtensionId id,
                       absl::string_view uri,
                       bool encrypt);

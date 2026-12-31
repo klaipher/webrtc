@@ -449,7 +449,7 @@ class RTC_EXPORT AudioProcessing : public RefCountInterface {
     Type type() const { return type_; }
     // Getters do not return a value but instead modify the argument to protect
     // from implicit casting.
-    void GetFloat(float* value) const {
+    void GetFloat(float* absl_nonnull value) const {
       RTC_DCHECK(value);
       *value = value_.float_value;
     }
@@ -742,7 +742,7 @@ class CustomAudioAnalyzer {
   // (Re-) Initializes the submodule.
   virtual void Initialize(int sample_rate_hz, int num_channels) = 0;
   // Analyzes the given capture or render signal.
-  virtual void Analyze(const AudioBuffer* audio) = 0;
+  virtual void Analyze(const AudioBuffer* absl_nonnull audio) = 0;
   // Returns a string representation of the module state.
   virtual std::string ToString() const = 0;
 
@@ -755,7 +755,7 @@ class CustomProcessing {
   // (Re-)Initializes the submodule.
   virtual void Initialize(int sample_rate_hz, int num_channels) = 0;
   // Processes the given capture or render signal.
-  virtual void Process(AudioBuffer* audio) = 0;
+  virtual void Process(AudioBuffer* absl_nonnull audio) = 0;
   // Returns a string representation of the module state.
   virtual std::string ToString() const = 0;
   // Handles RuntimeSettings. TODO(webrtc:9262): make pure virtual

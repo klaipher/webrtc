@@ -23,8 +23,9 @@ class SocketFactory {
  public:
   virtual ~SocketFactory() = default;
 
-  // Returns a new socket. The type can be SOCK_DGRAM and SOCK_STREAM.
-  virtual Socket* CreateSocket(int family, int type) = 0;
+  // Returns a new socket, or null if the socket could not be created.
+  // The type can be SOCK_DGRAM and SOCK_STREAM.
+  virtual Socket* absl_nullable CreateSocket(int family, int type) = 0;
   absl_nullable std::unique_ptr<Socket> Create(int family, int type) {
     return absl::WrapUnique(CreateSocket(family, type));
   }

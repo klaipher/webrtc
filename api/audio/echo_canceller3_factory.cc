@@ -47,7 +47,7 @@ absl_nonnull std::unique_ptr<EchoControl> EchoCanceller3Factory::Create(
     int sample_rate_hz,
     int num_render_channels,
     int num_capture_channels,
-    NeuralResidualEchoEstimator* neural_residual_echo_estimator) {
+    NeuralResidualEchoEstimator* absl_nullable neural_residual_echo_estimator) {
   return std::make_unique<EchoCanceller3>(
       env, config_, multichannel_config_, neural_residual_echo_estimator,
       sample_rate_hz, num_render_channels, num_capture_channels);

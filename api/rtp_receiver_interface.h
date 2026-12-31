@@ -102,7 +102,8 @@ class RTC_EXPORT RtpReceiverInterface : public RefCountInterface,
 
   // Does not take ownership of observer.
   // Must call SetObserver(nullptr) before the observer is destroyed.
-  virtual void SetObserver(RtpReceiverObserverInterface* observer) = 0;
+  virtual void SetObserver(
+      RtpReceiverObserverInterface* absl_nullable observer) = 0;
 
   // Sets the jitter buffer minimum delay until media playout. Actual observed
   // delay may differ depending on the congestion control. `delay_seconds` is a

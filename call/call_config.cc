@@ -20,7 +20,7 @@
 namespace webrtc {
 
 CallConfig::CallConfig(const Environment& env,
-                       TaskQueueBase* network_task_queue)
+                       TaskQueueBase* absl_nullable network_task_queue)
     : env(env),
       network_task_queue_(network_task_queue ? network_task_queue
                                              : TaskQueueBase::Current()) {

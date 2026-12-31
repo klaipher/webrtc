@@ -33,8 +33,10 @@ namespace webrtc {
 class AudioProcessing;
 
 struct CallConfig {
-  explicit CallConfig(const Environment& env,
-                      TaskQueueBase* network_task_queue = nullptr);
+  // Uses the current task queue when no network task queue is supplied.
+  explicit CallConfig(
+      const Environment& env,
+      TaskQueueBase* absl_nullable network_task_queue = nullptr);
 
   static CallConfig CreateWithJoinedWorkerAndNetworkQueue(
       const Environment& env,
@@ -65,14 +67,15 @@ struct CallConfig {
   scoped_refptr<AudioState> audio_state;
 
   // Audio Processing Module to be used in this call.
-  AudioProcessing* audio_processing = nullptr;
+  AudioProcessing* absl_nullable audio_processing = nullptr;
 
   // FecController to use for this call.
-  FecControllerFactoryInterface* fec_controller_factory = nullptr;
+  FecControllerFactoryInterface* absl_nullable fec_controller_factory =
+      nullptr;
 
   // NetworkStatePredictor to use for this call.
-  NetworkStatePredictorFactoryInterface* network_state_predictor_factory =
-      nullptr;
+  NetworkStatePredictorFactoryInterface* absl_nullable
+      network_state_predictor_factory = nullptr;
 
   // Call-specific Network controller factory to use. If this is set, it
   // takes precedence over network_controller_factory.
@@ -80,17 +83,18 @@ struct CallConfig {
       per_call_network_controller_factory;
   // Network controller factory to use for this call if
   // per_call_network_controller_factory is null.
-  NetworkControllerFactoryInterface* network_controller_factory = nullptr;
+  NetworkControllerFactoryInterface* absl_nullable network_controller_factory =
+      nullptr;
 
   // NetEq factory to use for this call.
-  NetEqFactory* neteq_factory = nullptr;
+  NetEqFactory* absl_nullable neteq_factory = nullptr;
 
-  VideoJitterTimingFactory* video_jitter_timing_factory = nullptr;
+  VideoJitterTimingFactory* absl_nullable video_jitter_timing_factory = nullptr;
 
-  TaskQueueBase* network_task_queue_ = nullptr;
+  TaskQueueBase* absl_nonnull network_task_queue_;
 
-  Metronome* decode_metronome = nullptr;
-  Metronome* encode_metronome = nullptr;
+  Metronome* absl_nullable decode_metronome = nullptr;
+  Metronome* absl_nullable encode_metronome = nullptr;
 
   // The burst interval of the pacer, see TaskQueuePacedSender constructor.
   std::optional<TimeDelta> pacer_burst_interval;

@@ -25,7 +25,7 @@ class AudioBuffer;
 class EchoControl {
  public:
   // Analysis (not changing) of the render signal.
-  virtual void AnalyzeRender(AudioBuffer* render) = 0;
+  virtual void AnalyzeRender(AudioBuffer* absl_nonnull render) = 0;
 
   // Analysis (not changing) of the capture signal.
   virtual void AnalyzeCapture(AudioBuffer* capture) = 0;
@@ -79,7 +79,7 @@ class EchoControlFactory {
       int sample_rate_hz,
       int num_render_channels,
       int num_capture_channels,
-      NeuralResidualEchoEstimator* neural_residual_echo_estimator) {
+      NeuralResidualEchoEstimator* absl_nullable neural_residual_echo_estimator) {
     return Create(env, sample_rate_hz, num_render_channels,
                   num_capture_channels);
   }

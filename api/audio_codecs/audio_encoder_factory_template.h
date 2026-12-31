@@ -37,7 +37,7 @@ struct Helper;
 template <>
 struct Helper<> {
   static void AppendSupportedEncoders(
-      std::vector<AudioCodecSpec>* /* specs */) {}
+      std::vector<AudioCodecSpec>* absl_nonnull /* specs */) {}
   static std::optional<AudioCodecInfo> QueryAudioEncoder(
       const SdpAudioFormat& /* format */) {
     return std::nullopt;
@@ -104,7 +104,8 @@ absl_nullable std::unique_ptr<AudioEncoder> CreateEncoder(
 // with n template parameters.
 template <typename T, typename... Ts>
 struct Helper<T, Ts...> {
-  static void AppendSupportedEncoders(std::vector<AudioCodecSpec>* specs) {
+  static void AppendSupportedEncoders(
+      std::vector<AudioCodecSpec>* absl_nonnull specs) {
     T::AppendSupportedEncoders(specs);
     Helper<Ts...>::AppendSupportedEncoders(specs);
   }

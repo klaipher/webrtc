@@ -86,12 +86,12 @@ class ChannelReceiveFrameTransformerDelegate : public TransformedFrameCallback {
       RTC_GUARDED_BY(sequence_checker_);
   scoped_refptr<FrameTransformerInterface> frame_transformer_
       RTC_GUARDED_BY(sequence_checker_);
-  TaskQueueBase* const channel_receive_thread_;
+  TaskQueueBase* absl_nonnull const channel_receive_thread_;
   bool short_circuit_ RTC_GUARDED_BY(sequence_checker_) = false;
 };
 
 std::unique_ptr<TransformableAudioFrameInterface> CloneReceiverAudioFrame(
-    TransformableAudioFrameInterface* original);
+    TransformableAudioFrameInterface* absl_nonnull original);
 
 }  // namespace webrtc
 #endif  // AUDIO_CHANNEL_RECEIVE_FRAME_TRANSFORMER_DELEGATE_H_
