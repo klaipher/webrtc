@@ -28,14 +28,15 @@ class EchoControl {
   virtual void AnalyzeRender(AudioBuffer* absl_nonnull render) = 0;
 
   // Analysis (not changing) of the capture signal.
-  virtual void AnalyzeCapture(AudioBuffer* capture) = 0;
+  virtual void AnalyzeCapture(AudioBuffer* absl_nonnull capture) = 0;
 
   // Processes the capture signal in order to remove the echo.
-  virtual void ProcessCapture(AudioBuffer* capture, bool level_change) = 0;
+  virtual void ProcessCapture(AudioBuffer* absl_nonnull capture,
+                              bool level_change) = 0;
 
   // As above, but also returns the linear filter output.
-  virtual void ProcessCapture(AudioBuffer* capture,
-                              AudioBuffer* linear_output,
+  virtual void ProcessCapture(AudioBuffer* absl_nonnull capture,
+                              AudioBuffer* absl_nullable linear_output,
                               bool level_change) = 0;
 
   struct Metrics {

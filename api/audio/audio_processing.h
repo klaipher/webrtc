@@ -453,15 +453,16 @@ class RTC_EXPORT AudioProcessing : public RefCountInterface {
       RTC_DCHECK(value);
       *value = value_.float_value;
     }
-    void GetInt(int* value) const {
+    void GetInt(int* absl_nonnull value) const {
       RTC_DCHECK(value);
       *value = value_.int_value;
     }
-    void GetBool(bool* value) const {
+    void GetBool(bool* absl_nonnull value) const {
       RTC_DCHECK(value);
       *value = value_.bool_value;
     }
-    void GetPlayoutAudioDeviceInfo(PlayoutAudioDeviceInfo* value) const {
+    void GetPlayoutAudioDeviceInfo(
+        PlayoutAudioDeviceInfo* absl_nonnull value) const {
       RTC_DCHECK(value);
       *value = value_.playout_audio_device_info;
     }
@@ -539,10 +540,10 @@ class RTC_EXPORT AudioProcessing : public RefCountInterface {
   // Accepts and produces a ~10 ms frame of interleaved 16 bit integer audio as
   // specified in `input_config` and `output_config`. `src` and `dest` may use
   // the same memory, if desired.
-  virtual int ProcessStream(const int16_t* const src,
+  virtual int ProcessStream(const int16_t* absl_nonnull const src,
                             const StreamConfig& input_config,
                             const StreamConfig& output_config,
-                            int16_t* const dest) = 0;
+                            int16_t* absl_nonnull const dest) = 0;
 
   // Accepts deinterleaved float audio with the range [-1, 1]. Each element of
   // `src` points to a channel buffer, arranged according to `input_stream`. At
@@ -551,31 +552,33 @@ class RTC_EXPORT AudioProcessing : public RefCountInterface {
   //
   // The output must have one channel or as many channels as the input. `src`
   // and `dest` may use the same memory, if desired.
-  virtual int ProcessStream(const float* const* src,
+  virtual int ProcessStream(const float* absl_nonnull const* absl_nonnull src,
                             const StreamConfig& input_config,
                             const StreamConfig& output_config,
-                            float* const* dest) = 0;
+                            float* absl_nonnull const* absl_nonnull dest) = 0;
 
   // Accepts and produces a ~10 ms frame of interleaved 16 bit integer audio for
   // the reverse direction audio stream as specified in `input_config` and
   // `output_config`. `src` and `dest` may use the same memory, if desired.
-  virtual int ProcessReverseStream(const int16_t* const src,
+  virtual int ProcessReverseStream(const int16_t* absl_nonnull const src,
                                    const StreamConfig& input_config,
                                    const StreamConfig& output_config,
-                                   int16_t* const dest) = 0;
+                                   int16_t* absl_nonnull const dest) = 0;
 
   // Accepts deinterleaved float audio with the range [-1, 1]. Each element of
   // `data` points to a channel buffer, arranged according to `reverse_config`.
-  virtual int ProcessReverseStream(const float* const* src,
-                                   const StreamConfig& input_config,
-                                   const StreamConfig& output_config,
-                                   float* const* dest) = 0;
+  virtual int ProcessReverseStream(
+      const float* absl_nonnull const* absl_nonnull src,
+      const StreamConfig& input_config,
+      const StreamConfig& output_config,
+      float* absl_nonnull const* absl_nonnull dest) = 0;
 
   // Accepts deinterleaved float audio with the range [-1, 1]. Each element
   // of `data` points to a channel buffer, arranged according to
   // `reverse_config`.
-  virtual int AnalyzeReverseStream(const float* const* data,
-                                   const StreamConfig& reverse_config) = 0;
+  virtual int AnalyzeReverseStream(
+      const float* absl_nonnull const* absl_nonnull data,
+      const StreamConfig& reverse_config) = 0;
 
   // Returns the most recently produced ~10 ms of the linear AEC output at a
   // rate of 16 kHz. If there is more than one capture channel, a mono
