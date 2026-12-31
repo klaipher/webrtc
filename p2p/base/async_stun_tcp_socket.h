@@ -35,7 +35,7 @@ class AsyncStunTCPSocket : public AsyncTCPSocketBase {
   using AsyncPacketSocket::Send;
   using AsyncPacketSocket::SendTo;
 
-  int Send(const void* pv,
+  int Send(const void* absl_nonnull pv,
            size_t cb,
            const AsyncSocketPacketOptions& options) override;
   size_t ProcessInput(std::span<const uint8_t> data) override;
@@ -44,7 +44,9 @@ class AsyncStunTCPSocket : public AsyncTCPSocketBase {
   // This method returns the message hdr + length written in the header.
   // This method also returns the number of padding bytes needed/added to the
   // turn message. `pad_bytes` should be used only when `is_turn` is true.
-  size_t GetExpectedLength(const void* data, size_t len, int* pad_bytes);
+  size_t GetExpectedLength(const void* absl_nonnull data,
+                           size_t len,
+                           int* absl_nonnull pad_bytes);
 
   const Environment env_;
 };

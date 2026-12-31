@@ -35,13 +35,17 @@ class StunServer {
 
  protected:
   // Callback for packets from socket.
-  void OnPacket(AsyncPacketSocket* socket, const ReceivedIpPacket& packet);
+  void OnPacket(AsyncPacketSocket* absl_nonnull socket,
+                const ReceivedIpPacket& packet);
 
   // Handlers for the different types of STUN/TURN requests:
-  virtual void OnBindingRequest(StunMessage* msg, const SocketAddress& addr);
-  void OnAllocateRequest(StunMessage* msg, const SocketAddress& addr);
-  void OnSharedSecretRequest(StunMessage* msg, const SocketAddress& addr);
-  void OnSendRequest(StunMessage* msg, const SocketAddress& addr);
+  virtual void OnBindingRequest(StunMessage* absl_nonnull msg,
+                                const SocketAddress& addr);
+  void OnAllocateRequest(StunMessage* absl_nonnull msg,
+                         const SocketAddress& addr);
+  void OnSharedSecretRequest(StunMessage* absl_nonnull msg,
+                             const SocketAddress& addr);
+  void OnSendRequest(StunMessage* absl_nonnull msg, const SocketAddress& addr);
 
   // Sends an error response to the given message back to the user.
   void SendErrorResponse(const StunMessage& msg,
@@ -53,9 +57,9 @@ class StunServer {
   void SendResponse(const StunMessage& msg, const SocketAddress& addr);
 
   // A helper method to compose a STUN binding response.
-  void GetStunBindResponse(StunMessage* message,
+  void GetStunBindResponse(StunMessage* absl_nonnull message,
                            const SocketAddress& remote_addr,
-                           StunMessage* response) const;
+                           StunMessage* absl_nonnull response) const;
 
  private:
   SequenceChecker sequence_checker_;

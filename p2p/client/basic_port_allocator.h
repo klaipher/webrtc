@@ -70,24 +70,23 @@ class RTC_EXPORT BasicPortAllocator : public PortAllocator {
   void SetNetworkIgnoreMask(int network_ignore_mask) override;
   int GetNetworkIgnoreMask() const;
 
-  NetworkManager* network_manager() const {
+  NetworkManager* absl_nonnull network_manager() const {
     CheckRunOnValidThreadIfInitialized();
     return network_manager_;
   }
 
-  // If socket_factory() is set to NULL each PortAllocatorSession
-  // creates its own socket factory.
-  PacketSocketFactory* socket_factory() {
+  PacketSocketFactory* absl_nonnull socket_factory() {
     CheckRunOnValidThreadIfInitialized();
     return socket_factory_;
   }
 
-  LocalNetworkAccessPermissionFactoryInterface* lna_permission_factory() {
+  LocalNetworkAccessPermissionFactoryInterface* absl_nullable
+  lna_permission_factory() {
     CheckRunOnValidThreadIfInitialized();
     return lna_permission_factory_.get();
   }
 
-  PortAllocatorSession* CreateSessionInternal(
+  PortAllocatorSession* absl_nonnull CreateSessionInternal(
       absl::string_view content_name,
       int component,
       absl::string_view ice_ufrag,
@@ -96,7 +95,7 @@ class RTC_EXPORT BasicPortAllocator : public PortAllocator {
   // Convenience method that adds a TURN server to the configuration.
   void AddTurnServerForTesting(const RelayServerConfig& turn_server);
 
-  RelayPortFactoryInterface* relay_port_factory() {
+  RelayPortFactoryInterface* absl_nonnull relay_port_factory() {
     CheckRunOnValidThreadIfInitialized();
     return relay_port_factory_.get();
   }
@@ -109,9 +108,9 @@ class RTC_EXPORT BasicPortAllocator : public PortAllocator {
   bool MdnsObfuscationEnabled() const override;
 
   const Environment env_;
-  NetworkManager* const network_manager_;
+  NetworkManager* absl_nonnull const network_manager_;
   // Always externally-owned pointer to a socket factory.
-  PacketSocketFactory* const socket_factory_;
+  PacketSocketFactory* absl_nonnull const socket_factory_;
   int network_ignore_mask_ = kDefaultNetworkIgnoreMask;
 
   const AlwaysValidPointer<RelayPortFactoryInterface, TurnPortFactory>
@@ -136,16 +135,16 @@ enum class SessionState {
 // destroyed on the network thread.
 class RTC_EXPORT BasicPortAllocatorSession : public PortAllocatorSession {
  public:
-  BasicPortAllocatorSession(BasicPortAllocator* allocator,
+  BasicPortAllocatorSession(BasicPortAllocator* absl_nonnull allocator,
                             absl::string_view content_name,
                             int component,
                             absl::string_view ice_ufrag,
                             absl::string_view ice_pwd);
   ~BasicPortAllocatorSession() override;
 
-  virtual BasicPortAllocator* allocator();
-  TaskQueueBase* network_thread() { return network_thread_; }
-  PacketSocketFactory* socket_factory() { return socket_factory_; }
+  virtual BasicPortAllocator* absl_nonnull allocator();
+  TaskQueueBase* absl_nonnull network_thread() { return network_thread_; }
+  PacketSocketFactory* absl_nonnull socket_factory() { return socket_factory_; }
 
   // If the new filter allows new types of candidates compared to the previous
   // filter, gathered candidates that were discarded because of not matching the
@@ -169,7 +168,7 @@ class RTC_EXPORT BasicPortAllocatorSession : public PortAllocatorSession {
   bool CandidatesAllocationDone() const override;
   void RegatherOnFailedNetworks() override;
   void GetCandidateStatsFromReadyPorts(
-      CandidateStatsList* candidate_stats_list) const override;
+      CandidateStatsList* absl_nonnull candidate_stats_list) const override;
   void SetStunKeepaliveIntervalForReadyPorts(
       const std::optional<TimeDelta>& stun_keepalive_interval) override;
   void PruneAllPorts() override;
@@ -188,7 +187,7 @@ class RTC_EXPORT BasicPortAllocatorSession : public PortAllocatorSession {
   void ConfigReady(std::unique_ptr<PortConfiguration> config);
   // TODO(bugs.webrtc.org/12840) Remove once unused in downstream projects.
   [[deprecated("Use ConfigReady(std::unique_ptr<PortConfiguration>) instead!")]]
-  void ConfigReady(PortConfiguration* config);
+  void ConfigReady(PortConfiguration* absl_nullable config);
 
  private:
   class PortData {
@@ -203,13 +202,13 @@ class RTC_EXPORT BasicPortAllocatorSession : public PortAllocatorSession {
 
     PortData() = delete;
     PortData(PortData&&) = default;
-    PortData(Port* port, AllocationSequence* seq)
+    PortData(Port* absl_nonnull port, AllocationSequence* absl_nonnull seq)
         : port_(port), sequence_(seq) {}
 
     PortData& operator=(PortData&&) = default;
 
-    Port* port() const { return port_; }
-    AllocationSequence* sequence() const { return sequence_; }
+    Port* absl_nonnull port() const { return port_; }
+    AllocationSequence* absl_nonnull sequence() const { return sequence_; }
     bool has_pairable_candidate() const { return has_pairable_candidate_; }
     State state() const { return state_; }
     bool complete() const { return state_ == STATE_COMPLETE; }
@@ -240,8 +239,8 @@ class RTC_EXPORT BasicPortAllocatorSession : public PortAllocatorSession {
     }
 
    private:
-    Port* port_ = nullptr;
-    AllocationSequence* sequence_ = nullptr;
+    Port* absl_nonnull port_;
+    AllocationSequence* absl_nonnull sequence_;
     bool has_pairable_candidate_ = false;
     State state_ = STATE_INPROGRESS;
   };
@@ -253,27 +252,31 @@ class RTC_EXPORT BasicPortAllocatorSession : public PortAllocatorSession {
   void DoAllocate();
   void OnNetworksChanged();
   void OnAllocationSequenceObjectsCreated();
-  void DisableEquivalentPhases(const Network* network,
-                               PortConfiguration* config,
-                               uint32_t* flags);
-  void AddAllocatedPort(Port* port, AllocationSequence* seq);
+  void DisableEquivalentPhases(const Network* absl_nonnull network,
+                               PortConfiguration* absl_nullable config,
+                               uint32_t* absl_nonnull flags);
+  void AddAllocatedPort(Port* absl_nonnull port,
+                        AllocationSequence* absl_nonnull seq);
   Port::Callbacks GetPortCallbacks();
-  void OnCandidateReady(Port* port, const Candidate& c);
-  void OnCandidateError(Port* port, const IceCandidateErrorEvent& event);
-  void OnPortComplete(Port* port);
-  void OnPortError(Port* port);
-  void OnProtocolEnabled(AllocationSequence* seq, ProtocolType proto);
-  void OnPortDestroyed(PortInterface* port);
+  void OnCandidateReady(Port* absl_nonnull port, const Candidate& c);
+  void OnCandidateError(Port* absl_nonnull port,
+                        const IceCandidateErrorEvent& event);
+  void OnPortComplete(Port* absl_nonnull port);
+  void OnPortError(Port* absl_nonnull port);
+  void OnProtocolEnabled(AllocationSequence* absl_nonnull seq,
+                         ProtocolType proto);
+  void OnPortDestroyed(PortInterface* absl_nonnull port);
   void MaybeSignalCandidatesAllocationDone();
   void OnPortAllocationComplete();
-  PortData* FindPort(Port* port);
+  PortData* absl_nullable FindPort(Port* absl_nonnull port);
   std::vector<const Network*> GetNetworks();
   std::vector<const Network*> GetFailedNetworks();
   void Regather(const std::vector<const Network*>& networks,
                 IceRegatheringReason reason);
 
   bool CheckCandidateFilter(const Candidate& c) const;
-  bool CandidatePairable(const Candidate& c, const Port* port) const;
+  bool CandidatePairable(const Candidate& c,
+                         const Port* absl_nonnull port) const;
 
   std::vector<PortData*> GetUnprunedPorts(
       const std::vector<const Network*>& networks);
@@ -283,16 +286,19 @@ class RTC_EXPORT BasicPortAllocatorSession : public PortAllocatorSession {
       const std::vector<PortData*>& port_data_list);
   // Gets filtered and sanitized candidates generated from a port and
   // append to `candidates`.
-  void GetCandidatesFromPort(const PortData& data,
-                             std::vector<Candidate>* candidates) const;
-  Port* GetBestTurnPortForNetwork(absl::string_view network_name) const;
+  void GetCandidatesFromPort(
+      const PortData& data,
+      std::vector<Candidate>* absl_nonnull candidates) const;
+  Port* absl_nullable GetBestTurnPortForNetwork(
+      absl::string_view network_name) const;
   // Returns true if at least one TURN port is pruned.
-  bool PruneTurnPorts(Port* newly_pairable_turn_port);
-  bool PruneNewlyPairableTurnPort(PortData* newly_pairable_turn_port);
+  bool PruneTurnPorts(Port* absl_nonnull newly_pairable_turn_port);
+  bool PruneNewlyPairableTurnPort(
+      PortData* absl_nonnull newly_pairable_turn_port);
 
-  BasicPortAllocator* const allocator_;
-  TaskQueueBase* const network_thread_;
-  PacketSocketFactory* const socket_factory_;
+  BasicPortAllocator* absl_nonnull const allocator_;
+  TaskQueueBase* absl_nonnull const network_thread_;
+  PacketSocketFactory* absl_nonnull const socket_factory_;
   bool allocation_started_;
   bool network_manager_started_;
   bool allocation_sequences_created_;
@@ -323,10 +329,11 @@ struct RTC_EXPORT PortConfiguration {
   typedef std::vector<RelayServerConfig> RelayList;
   RelayList relays;
 
-  PortConfiguration(const ServerAddresses& stun_servers,
-                    absl::string_view username,
-                    absl::string_view password,
-                    const FieldTrialsView* field_trials = nullptr);
+  PortConfiguration(
+      const ServerAddresses& stun_servers,
+      absl::string_view username,
+      absl::string_view password,
+      const FieldTrialsView* absl_nullable field_trials = nullptr);
 
   // Returns addresses of both the explicitly configured STUN servers,
   // and TURN servers that should be used as STUN servers.
@@ -368,9 +375,9 @@ class AllocationSequence {
   // signal. Without this signal, BasicPortAllocatorSession doesn't have any
   // event to trigger signal. This can also be achieved by starting a timer in
   // BPAS, but this is less deterministic.
-  AllocationSequence(BasicPortAllocatorSession* session,
-                     const Network* network,
-                     PortConfiguration* config,
+  AllocationSequence(BasicPortAllocatorSession* absl_nonnull session,
+                     const Network* absl_nonnull network,
+                     PortConfiguration* absl_nullable config,
                      uint32_t flags,
                      std::function<void()> port_allocation_complete_callback);
   void Init();
@@ -378,16 +385,16 @@ class AllocationSequence {
   void OnNetworkFailed();
 
   State state() const { return state_; }
-  const Network* network() const { return network_; }
+  const Network* absl_nonnull network() const { return network_; }
 
   bool network_failed() const { return network_failed_; }
   void set_network_failed() { network_failed_ = true; }
 
   // Disables the phases for a new sequence that this one already covers for an
   // equivalent network setup.
-  void DisableEquivalentPhases(const Network* network,
-                               PortConfiguration* config,
-                               uint32_t* flags);
+  void DisableEquivalentPhases(const Network* absl_nonnull network,
+                               PortConfiguration* absl_nullable config,
+                               uint32_t* absl_nonnull flags);
 
   // Starts and stops the sequence.  When started, it will continue allocating
   // new ports on its own timed schedule.
@@ -406,22 +413,23 @@ class AllocationSequence {
   void CreateStunPorts();
   void CreateRelayPorts();
 
-  void OnReadPacket(AsyncPacketSocket* socket, const ReceivedIpPacket& packet);
+  void OnReadPacket(AsyncPacketSocket* absl_nonnull socket,
+                    const ReceivedIpPacket& packet);
 
-  void OnPortDestroyed(PortInterface* port);
+  void OnPortDestroyed(PortInterface* absl_nonnull port);
 
-  BasicPortAllocatorSession* const session_;
+  BasicPortAllocatorSession* absl_nonnull const session_;
   bool network_failed_ = false;
-  const Network* const network_;
+  const Network* absl_nonnull const network_;
   // Compared with the new best IP in DisableEquivalentPhases.
   IPAddress previous_best_ip_;
-  PortConfiguration* const config_;
+  PortConfiguration* absl_nullable const config_;
   State state_;
   const uint32_t flags_;
   ProtocolList protocols_;
   std::unique_ptr<AsyncPacketSocket> udp_socket_;
   // There will be only one udp port per AllocationSequence.
-  UDPPort* udp_port_;
+  UDPPort* absl_nullable udp_port_;
   std::vector<Port*> relay_ports_;
   int phase_;
   const std::function<void()> port_allocation_complete_callback_;
