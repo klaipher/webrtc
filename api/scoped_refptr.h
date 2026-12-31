@@ -105,17 +105,17 @@ class ABSL_NULLABILITY_COMPATIBLE scoped_refptr {
       ptr_->Release();
   }
 
-  T* get() const { return ptr_; }
+  T* absl_nullable get() const { return ptr_; }
   explicit operator bool() const { return ptr_ != nullptr; }
   T& operator*() const { return *ptr_; }
-  T* operator->() const { return ptr_; }
+  T* absl_nullable operator->() const { return ptr_; }
 
   // Returns the (possibly null) raw pointer, and makes the scoped_refptr hold a
   // null pointer, all without touching the reference count of the underlying
   // pointed-to object. The object is still reference counted, and the caller of
   // release() is now the proud owner of one reference, so it is responsible for
   // calling Release() once on the object when no longer using it.
-  T* release() {
+  T* absl_nullable release() {
     T* retVal = ptr_;
     ptr_ = nullptr;
     return retVal;
@@ -151,7 +151,8 @@ class ABSL_NULLABILITY_COMPATIBLE scoped_refptr {
     return *this;
   }
 
-  void swap(T** absl_nonnull pp) noexcept {
+  // The storage must be valid, but either stored pointer may be null.
+  void swap(T* absl_nullable * absl_nonnull pp) noexcept {
     T* p = ptr_;
     ptr_ = *pp;
     *pp = p;
@@ -160,7 +161,7 @@ class ABSL_NULLABILITY_COMPATIBLE scoped_refptr {
   void swap(scoped_refptr<T>& r) noexcept { swap(&r.ptr_); }
 
  protected:
-  T* ptr_;
+  T* absl_nullable ptr_;
 };
 
 template <typename T, typename U>
@@ -194,20 +195,20 @@ bool operator!=(std::nullptr_t, const scoped_refptr<T>& a) {
 
 // Comparison with raw pointer.
 template <typename T, typename U>
-bool operator==(const scoped_refptr<T>& a, const U* b) {
+bool operator==(const scoped_refptr<T>& a, const U* absl_nullable b) {
   return a.get() == b;
 }
 template <typename T, typename U>
-bool operator!=(const scoped_refptr<T>& a, const U* b) {
+bool operator!=(const scoped_refptr<T>& a, const U* absl_nullable b) {
   return !(a == b);
 }
 
 template <typename T, typename U>
-bool operator==(const T* a, const scoped_refptr<U>& b) {
+bool operator==(const T* absl_nullable a, const scoped_refptr<U>& b) {
   return a == b.get();
 }
 template <typename T, typename U>
-bool operator!=(const T* a, const scoped_refptr<U>& b) {
+bool operator!=(const T* absl_nullable a, const scoped_refptr<U>& b) {
   return !(a == b);
 }
 
