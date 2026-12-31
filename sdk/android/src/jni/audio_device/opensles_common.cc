@@ -123,8 +123,12 @@ SLObjectItf OpenSLEngineManager::GetOpenSLEngine() {
   // Create the engine object in thread safe mode.
   const SLEngineOption option[] = {
       {SL_ENGINEOPTION_THREADSAFE, static_cast<SLuint32>(SL_BOOLEAN_TRUE)}};
+  // OpenSL ES is deprecated as a whole since API level 30; this file is its backend.
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
   SLresult result =
       slCreateEngine(engine_object_.Receive(), 1, option, 0, NULL, NULL);
+#pragma clang diagnostic pop
   if (result != SL_RESULT_SUCCESS) {
     RTC_LOG(LS_ERROR) << "slCreateEngine() failed: "
                       << GetSLErrorString(result);

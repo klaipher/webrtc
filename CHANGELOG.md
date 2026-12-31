@@ -7,6 +7,8 @@ moved under their date when the app repositories pin them.
 
 ## Unreleased
 
+- 2026-12-31 (r1230): `slCreateEngine` carries a local pragma: OpenSL ES is deprecated as a whole since API level 30, and
+  `opensles_common.cc` is its backend. Android only.
 - 2026-12-30 (r1230): no deprecated call is left that the apps compile, so their exception for this tree can go:
   `CopyOnWriteBuffer::Append`/`Set` instead of `AppendData`/`SetData` (same bytes), and two local pragmas where the
   deprecated member or overload has to stay (`network_types.cc`, `audio_device_defines.h`). The unused
