@@ -49,6 +49,9 @@
 @property(atomic) RTC_OBJC_TYPE(RTCVideoFrame) * videoFrame;
 @property(nonatomic) CGSize videoFrameSize;
 @property(nonatomic) int64_t lastFrameTimeNs;
+@property(nonatomic) BOOL hasRenderedFrame;
+@property(atomic) BOOL renderingEnabled;
+@property(nonatomic) BOOL displayPending;
 @end
 
 @implementation RTC_OBJC_TYPE (RTCMTLVideoView)
@@ -80,11 +83,35 @@
 }
 
 - (BOOL)isEnabled {
-  return !self.metalView.paused;
+  return self.renderingEnabled;
 }
 
 - (void)setEnabled:(BOOL)enabled {
-  self.metalView.paused = !enabled;
+  if (self.renderingEnabled != enabled) {
+    self.renderingEnabled = enabled;
+    if (enabled) {
+      __weak RTC_OBJC_TYPE(RTCMTLVideoView) *weakSelf = self;
+      dispatch_async(dispatch_get_main_queue(), ^{
+        [weakSelf requestFrameDisplay];
+      });
+    }
+  }
+}
+
+- (void)requestFrameDisplay {
+  RTC_OBJC_TYPE(RTCVideoFrame) *frame = self.videoFrame;
+  if (self.isEnabled && frame &&
+      (!self.hasRenderedFrame || frame.timeStampNs != self.lastFrameTimeNs)) {
+    [self.metalView setNeedsDisplay];
+  }
+}
+
+- (void)didMoveToWindow {
+  [super didMoveToWindow];
+  if (self.window) {
+    self.hasRenderedFrame = NO;
+    [self requestFrameDisplay];
+  }
 }
 
 - (UIViewContentMode)videoContentMode {
@@ -122,6 +149,9 @@
            @"Metal not availiable on this device");
 
   self.metalView = [RTC_OBJC_TYPE(RTCMTLVideoView) createMetalView:self.bounds];
+  self.renderingEnabled = YES;
+  self.metalView.paused = YES;
+  self.metalView.enableSetNeedsDisplay = YES;
   self.metalView.delegate = self;
   self.metalView.contentMode = UIViewContentModeScaleAspectFill;
   [self addSubview:self.metalView];
@@ -143,6 +173,7 @@
   } else {
     self.metalView.drawableSize = bounds.size;
   }
+  [self requestFrameDisplay];
 }
 
 #pragma mark - MTKViewDelegate methods
@@ -152,8 +183,8 @@
            @"Receiving draw callbacks from foreign instance.");
   RTC_OBJC_TYPE(RTCVideoFrame) *videoFrame = self.videoFrame;
   // Skip rendering if we've already rendered this frame.
-  if (!videoFrame || videoFrame.width <= 0 || videoFrame.height <= 0 ||
-      videoFrame.timeStampNs == self.lastFrameTimeNs) {
+  if (!self.isEnabled || !videoFrame || videoFrame.width <= 0 || videoFrame.height <= 0 ||
+      (self.hasRenderedFrame && videoFrame.timeStampNs == self.lastFrameTimeNs)) {
     return;
   }
 
@@ -206,15 +237,19 @@
 
   [renderer drawFrame:videoFrame];
   self.lastFrameTimeNs = videoFrame.timeStampNs;
+  self.hasRenderedFrame = YES;
 }
 
 - (void)mtkView:(MTKView *)view drawableSizeWillChange:(CGSize)size {
+  self.hasRenderedFrame = NO;
+  [self requestFrameDisplay];
 }
 
 #pragma mark -
 
 - (void)setRotationOverride:(NSValue *)rotationOverride {
   _rotationOverride = rotationOverride;
+  self.hasRenderedFrame = NO;
 
   self.metalView.drawableSize = [self drawableSize];
   [self setNeedsLayout];
@@ -223,11 +258,7 @@
 - (RTCVideoRotation)frameRotation {
   if (self.rotationOverride) {
     RTCVideoRotation rotation;
-    if (@available(iOS 11, *)) {
-      [self.rotationOverride getValue:&rotation size:sizeof(rotation)];
-    } else {
-      [self.rotationOverride getValue:&rotation];
-    }
+    [self.rotationOverride getValue:&rotation size:sizeof(rotation)];
     return rotation;
   }
 
@@ -263,7 +294,7 @@
 
     strongSelf.metalView.drawableSize = drawableSize;
     [strongSelf setNeedsLayout];
-    [strongSelf.delegate videoView:self didChangeVideoSize:size];
+    [strongSelf.delegate videoView:strongSelf didChangeVideoSize:size];
   });
 }
 
@@ -276,7 +307,29 @@
     RTCLogInfo(@"Incoming frame is nil. Exiting render callback.");
     return;
   }
-  self.videoFrame = frame;
+  @synchronized(self) {
+    RTC_OBJC_TYPE(RTCVideoFrame) *previous = self.videoFrame;
+    if (!self.isEnabled || frame.width <= 0 || frame.height <= 0 ||
+        (previous && previous.timeStampNs == frame.timeStampNs)) {
+      return;
+    }
+    self.videoFrame = frame;
+    if (self.displayPending) {
+      return;
+    }
+    self.displayPending = YES;
+  }
+  __weak RTC_OBJC_TYPE(RTCMTLVideoView) *weakSelf = self;
+  dispatch_async(dispatch_get_main_queue(), ^{
+    RTC_OBJC_TYPE(RTCMTLVideoView) *strongSelf = weakSelf;
+    if (!strongSelf) {
+      return;
+    }
+    @synchronized(strongSelf) {
+      strongSelf.displayPending = NO;
+    }
+    [strongSelf requestFrameDisplay];
+  });
 }
 
 @end

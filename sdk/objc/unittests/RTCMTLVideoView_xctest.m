@@ -224,6 +224,20 @@ static size_t kBufferHeight = 200;
   [self.classMock verify];
 }
 
+- (void)testEventDrivenRenderingKeepsEnablementIndependent {
+  OCMStub([self.classMock isMetalAvailable]).andReturn(YES);
+  RTC_OBJC_TYPE(RTCMTLVideoView) *view = [[RTC_OBJC_TYPE(RTCMTLVideoView)
+      alloc] initWithFrame:CGRectMake(0, 0, 640, 480)];
+  XCTAssertTrue(view.isEnabled);
+  XCTAssertTrue(view.metalView.paused);
+  XCTAssertTrue(view.metalView.enableSetNeedsDisplay);
+  view.enabled = NO;
+  XCTAssertFalse(view.isEnabled);
+  view.enabled = YES;
+  XCTAssertTrue(view.isEnabled);
+  XCTAssertTrue(view.metalView.paused);
+}
+
 - (void)testDontRedrawOldFrame {
   OCMStub([self.classMock isMetalAvailable]).andReturn(YES);
   self.rendererNV12Mock = [self rendererMockWithSuccessfulSetup:YES];
