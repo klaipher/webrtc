@@ -90,11 +90,21 @@ if (APPLE AND TG_OWT_MERGE_ABSEIL)
         list(APPEND TG_OWT_ABSEIL_ARCHIVE_FILES "$<TARGET_FILE:${archive}>")
     endforeach()
     # Nanogram: tg_owt is defined before this file is included (see CMakeLists.txt).
+    find_package(Python REQUIRED COMPONENTS Interpreter)
+    set(merge_apple_archives "${webrtc_loc}/nanogram/merge_apple_archives.py")
+    set(merge_inputs "$<TARGET_FILE:tg_owt>.merge-inputs")
     add_dependencies(tg_owt ${TG_OWT_ABSEIL_ARCHIVES})
+    # Static archive rules ignore LINK_DEPENDS. Re-archive on filter changes by
+    # making trace_categories.cc (a possible empty merge input) depend on the filter.
+    set_property(SOURCE "${webrtc_loc}/rtc_base/trace_categories.cc"
+        APPEND PROPERTY OBJECT_DEPENDS "${merge_apple_archives}")
     add_custom_command(TARGET tg_owt POST_BUILD
-        COMMAND libtool -static -o "$<TARGET_FILE:tg_owt>.merged"
+        COMMAND "${Python_EXECUTABLE}" -S "${merge_apple_archives}" "${merge_inputs}/inputs.txt"
             "$<TARGET_FILE:tg_owt>" ${TG_OWT_ABSEIL_ARCHIVE_FILES}
+        COMMAND libtool -static -o "$<TARGET_FILE:tg_owt>.merged"
+            -filelist "${merge_inputs}/inputs.txt"
         COMMAND ${CMAKE_COMMAND} -E rename "$<TARGET_FILE:tg_owt>.merged" "$<TARGET_FILE:tg_owt>"
+        COMMAND ${CMAKE_COMMAND} -E remove_directory "${merge_inputs}"
         COMMENT "Merging the abseil archives into libtg_owt.a"
         VERBATIM)
 endif()
